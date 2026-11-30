@@ -120,6 +120,13 @@
       text-shadow: 2px 2px 0 #b83227;
     }
 
+    .score-value {
+      font-family: var(--font-pixel-en);
+      font-size: 13px;
+      color: #80ed99;
+      text-shadow: 2px 2px 0 #1b4332;
+    }
+
     .combo-badge {
       display: flex;
       flex-direction: column;
@@ -671,6 +678,37 @@
       font-size: 12px;
     }
 
+    .controls-tutorial-box {
+      background: #141122;
+      border: 2px solid #4cc9f0;
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .controls-tutorial-title {
+      color: #4cc9f0;
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 3px;
+    }
+
+    .controls-pill {
+      display: inline-block;
+      background: #2b2540;
+      border: 1px solid #8c80b8;
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: #ffd166;
+      font-family: var(--font-pixel-en);
+      font-size: 9px;
+      margin-right: 3px;
+    }
+
     .mob-only {
       display: none;
     }
@@ -900,6 +938,10 @@
         font-size: 12px;
       }
 
+      .score-value {
+        font-size: 10px;
+      }
+
       .combo-badge {
         min-width: 64px;
         padding: 2px 5px;
@@ -1020,6 +1062,18 @@
       .guide-card span {
         font-size: 10.5px;
         display: block;
+      }
+
+      .controls-tutorial-box {
+        padding: 4px 7px;
+        margin-bottom: 6px;
+        font-size: 10.5px;
+        line-height: 1.3;
+      }
+
+      .controls-tutorial-title {
+        font-size: 11.5px;
+        margin-bottom: 2px;
       }
 
       .pixel-cta-btn {
@@ -1151,7 +1205,11 @@
         <div class="hud-box scold-counter">
           <span class="scold-label">已鬧</span>
           <span id="hud-scolded" class="scold-value">0</span>
-          <span class="scold-label">人</span>
+          <span class="scold-label desk-only">人</span>
+        </div>
+        <div class="hud-box scold-counter">
+          <span class="scold-label">積分</span>
+          <span id="hud-score" class="score-value">0</span>
         </div>
         <div id="hud-combo-box" class="combo-badge">
           <span id="hud-combo" class="combo-text">1x COMBO</span>
@@ -1199,7 +1257,10 @@
         <!-- 準備倒數階段疊加層 -->
         <div id="countdown-overlay" class="hidden">
           <div id="countdown-number">3</div>
-          <div id="countdown-tip">巡視 5×6 座位，捉拿曳學生並執起英雄戰衣！</div>
+          <div id="countdown-tip">
+            <span class="desk-only">操作：WASD/方向鍵移動 ｜ SPACE 鬧人/絕招 ｜ X 飛粉筆 ｜ C 獅子吼</span>
+            <span class="mob-only">操作：左下搖桿移動 ｜ 右下紅掣鬧人/絕招 ｜ 飛粉筆 ｜ 拍枱吼</span>
+          </div>
         </div>
       </div>
 
@@ -1309,11 +1370,25 @@
           </div>
         </div>
 
+        <div class="controls-tutorial-box">
+          <div class="controls-tutorial-title">🎮 操作教學 (CONTROLS)</div>
+          <div class="desk-only">
+            <span class="controls-pill">WASD / 方向鍵</span>巡視走廊　
+            <span class="controls-pill">SPACE / Z</span>鬧人 / 連打 / 英雄絕招　
+            <span class="controls-pill">X / SHIFT</span>飛粉筆遠射　
+            <span class="controls-pill">C / ENTER</span>威嚴滿格拍枱獅子吼
+          </div>
+          <div class="mob-only">
+            <div>🕹️ <strong>左下虛擬搖桿</strong>：控制老師巡視走廊與執起英雄戰衣</div>
+            <div>🗣️ <strong>右下大紅掣</strong>：訓話 / 狂按連打處決 / 施放英雄絕招 ｜ 🖍️ <strong>飛粉筆</strong> ｜ 🦁 <strong>拍枱吼</strong>：威嚴滿格全場肅靜</div>
+          </div>
+        </div>
+
         <button id="btn-start-game" class="pixel-cta-btn">🔔 開始代課 (START CLASS)</button>
 
         <div class="credits-footer">
           <span>🌐 <a href="https://hkgames.fun" target="_blank" rel="noopener">hkgames.fun</a></span>
-          <span>By @eggybre8k1as0 改造 By @hkgames.fun</span>
+          <span>By @hkgames.fun</span>
         </div>
       </div>
     </section>
@@ -1355,7 +1430,7 @@
 
         <div class="credits-footer">
           <span>🌐 <a href="https://hkgames.fun" target="_blank" rel="noopener">hkgames.fun</a></span>
-          <span>By @eggybre8k1as0 改造 By @hkgames.fun</span>
+          <span>By @hkgames.fun</span>
         </div>
       </div>
     </section>
@@ -2496,17 +2571,17 @@
       };
 
       const MISCHIEF_TYPES = {
-        GAME:   { key: 'GAME',   label: '偷打機',   icon: '🎮', chaosRate: 1.4, score: 260, color: '#4cc9f0', qte: false },
-        CHAT:   { key: 'CHAT',   label: '大聲傾計', icon: '💬', chaosRate: 1.3, score: 240, color: '#ffd166', qte: false },
-        SCREAM: { key: 'SCREAM', label: '無故尖叫', icon: '😱', chaosRate: 2.8, score: 300, color: '#ff4d4d', qte: false },
-        THROW:  { key: 'THROW',  label: '射紙飛機', icon: '✈️', chaosRate: 1.6, score: 280, color: '#f8f9fa', qte: false },
-        VANDAL: { key: 'VANDAL', label: '搞公物',   icon: '🔌', chaosRate: 2.2, score: 360, color: '#ff9f1c', qte: false },
-        ROAM:   { key: 'ROAM',   label: '離位踢波', icon: '⚽', chaosRate: 1.9, score: 320, color: '#80ed99', qte: false },
-        NOODLE: { key: 'NOODLE', label: '偷食杯麵', icon: '🍜', chaosRate: 2.1, score: 420, color: '#ffbe0b', qte: true, taps: 3 },
-        MECHA:  { key: 'MECHA',  label: '紙箱高達', icon: '🤖', chaosRate: 2.5, score: 520, color: '#00f5d4', qte: true, taps: 3 },
-        NINJA:  { key: 'NINJA',  label: '課室忍者', icon: '🥷', chaosRate: 2.9, score: 600, color: '#c77dff', qte: true, taps: 4 },
-        CHUUNI: { key: 'CHUUNI', label: '中二爆氣', icon: '⚡', chaosRate: 3.3, score: 640, color: '#f72585', qte: true, taps: 4 },
-        FIGHT:  { key: 'FIGHT',  label: '打交！',   icon: '💥', chaosRate: 4.0, score: 760, color: '#ff2a55', qte: true, taps: 4 }
+        GAME:   { key: 'GAME',   label: '偷打機',   icon: '🎮', chaosRate: 1.4, score: 50,  color: '#4cc9f0', qte: false },
+        CHAT:   { key: 'CHAT',   label: '大聲傾計', icon: '💬', chaosRate: 1.3, score: 45,  color: '#ffd166', qte: false },
+        SCREAM: { key: 'SCREAM', label: '無故尖叫', icon: '😱', chaosRate: 2.8, score: 55,  color: '#ff4d4d', qte: false },
+        THROW:  { key: 'THROW',  label: '射紙飛機', icon: '✈️', chaosRate: 1.6, score: 50,  color: '#f8f9fa', qte: false },
+        VANDAL: { key: 'VANDAL', label: '搞公物',   icon: '🔌', chaosRate: 2.2, score: 65,  color: '#ff9f1c', qte: false },
+        ROAM:   { key: 'ROAM',   label: '離位踢波', icon: '⚽', chaosRate: 1.9, score: 60,  color: '#80ed99', qte: false },
+        NOODLE: { key: 'NOODLE', label: '偷食杯麵', icon: '🍜', chaosRate: 2.1, score: 85,  color: '#ffbe0b', qte: true, taps: 3 },
+        MECHA:  { key: 'MECHA',  label: '紙箱高達', icon: '🤖', chaosRate: 2.5, score: 95,  color: '#00f5d4', qte: true, taps: 3 },
+        NINJA:  { key: 'NINJA',  label: '課室忍者', icon: '🥷', chaosRate: 2.9, score: 110, color: '#c77dff', qte: true, taps: 4 },
+        CHUUNI: { key: 'CHUUNI', label: '中二爆氣', icon: '⚡', chaosRate: 3.3, score: 120, color: '#f72585', qte: true, taps: 4 },
+        FIGHT:  { key: 'FIGHT',  label: '打交！',   icon: '💥', chaosRate: 4.0, score: 140, color: '#ff2a55', qte: true, taps: 4 }
       };
 
       /* ------------------------------------------------------------------------
@@ -2524,6 +2599,9 @@
           this.state = 'TITLE';
           this.lastTime = 0;
           this.animClock = 0;
+          this.hudDirty = true;
+          this.comboPopTimer = 0;
+          this.bgCacheCanvas = null;
 
           this.duration = 60.0;
           this.timeLeft = 60.0;
@@ -2694,6 +2772,221 @@
           bagSpots.forEach((b) => {
             this.schoolbags.push({ x: b.x, y: b.y, r: 15 });
           });
+
+          this.buildStaticBackgroundCache();
+        }
+
+        buildStaticBackgroundCache() {
+          const off = document.createElement('canvas');
+          off.width = LOGICAL_W;
+          off.height = LOGICAL_H;
+          const ctx = off.getContext('2d');
+          ctx.imageSmoothingEnabled = false;
+
+          // 1. 經典香港課室深淺啡色木板地板（交錯長條木板＋木紋節理＋木釘細節）
+          ctx.fillStyle = '#5c381c';
+          ctx.fillRect(24, 98, 912, 540);
+
+          const plankH = 20;
+          const plankW = 92;
+          const woodTones = ['#6b4223', '#784b29', '#5e391d', '#82522e'];
+          for (let y = 98; y < 638; y += plankH) {
+            const rowIdx = Math.floor((y - 98) / plankH);
+            const stagger = (rowIdx % 3) * 30;
+            for (let x = 24 - stagger; x < 936; x += plankW) {
+              const colIdx = Math.floor((x + stagger) / plankW);
+              const toneHash = (rowIdx * 7 + colIdx * 13) % woodTones.length;
+
+              const drawX = Math.max(24, x);
+              const drawW = Math.min(936, x + plankW) - drawX;
+              if (drawW <= 0) continue;
+
+              // 啡色木板主色
+              ctx.fillStyle = woodTones[toneHash];
+              ctx.fillRect(drawX, y, drawW, plankH - 1);
+
+              // 木板邊緣柔和反光與深啡色木縫
+              ctx.fillStyle = '#945f37';
+              ctx.fillRect(drawX, y + 1, drawW, 1);
+              ctx.fillStyle = '#3b210e';
+              ctx.fillRect(drawX, y + plankH - 1, drawW, 1);
+
+              // 垂直木板拼接縫與木釘點
+              if (x >= 24 && x < 936) {
+                ctx.fillStyle = '#3b210e';
+                ctx.fillRect(x, y, 2, plankH);
+                ctx.fillStyle = '#945f37';
+                ctx.fillRect(x + 2, y + 1, 1, plankH - 2);
+                if (drawW > 12) {
+                  ctx.fillStyle = '#472811';
+                  ctx.fillRect(x + 4, y + 4, 2, 2);
+                  ctx.fillRect(x + 4, y + plankH - 5, 2, 2);
+                }
+              }
+
+              // 16-bit 啡色木紋細節條紋與木結
+              if (drawW > 28) {
+                ctx.fillStyle = '#4d2d14';
+                ctx.fillRect(drawX + 12, y + 6, Math.min(26, drawW - 16), 2);
+                ctx.fillRect(drawX + 24, y + 13, Math.min(32, drawW - 28), 2);
+                if (toneHash === 2 && drawW > 50) {
+                  ctx.fillRect(drawX + 40, y + 9, 5, 3);
+                }
+              }
+            }
+          }
+
+          // 牆邊深啡木腳線陰影
+          ctx.fillStyle = 'rgba(28, 14, 5, 0.34)';
+          ctx.fillRect(24, 98, 912, 8);
+          ctx.fillRect(24, 98, 6, 540);
+          ctx.fillRect(930, 98, 6, 540);
+
+          // 2. 課室四面牆身：香港經典上米白、下薄荷綠雙色牆 + 木腰線
+          ctx.fillStyle = '#181422';
+          ctx.fillRect(0, 0, LOGICAL_W, 14);
+          ctx.fillRect(0, 0, 16, LOGICAL_H);
+          ctx.fillRect(944, 0, 16, LOGICAL_H);
+          ctx.fillRect(0, 648, LOGICAL_W, 12);
+
+          ctx.fillStyle = '#f4f1de';
+          ctx.fillRect(24, 14, 912, 52);
+
+          ctx.fillStyle = '#95d5b2';
+          ctx.fillRect(24, 66, 912, 32);
+
+          ctx.fillStyle = '#6f4222';
+          ctx.fillRect(24, 63, 912, 4);
+          ctx.fillStyle = '#472811';
+          ctx.fillRect(24, 95, 912, 4);
+
+          ctx.fillStyle = '#6f4222';
+          ctx.fillRect(16, 14, 8, 634);
+          ctx.fillRect(936, 14, 8, 634);
+          ctx.fillRect(16, 638, 928, 10);
+
+          // 左側窗台與陽光斜射光束
+          for (let wy = 160; wy <= 470; wy += 140) {
+            ctx.fillStyle = '#4cc9f0';
+            ctx.fillRect(12, wy, 12, 86);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(14, wy + 4, 3, 78);
+
+            ctx.fillStyle = 'rgba(255, 245, 195, 0.12)';
+            ctx.beginPath();
+            ctx.moveTo(24, wy);
+            ctx.lineTo(155, wy + 34);
+            ctx.lineTo(155, wy + 124);
+            ctx.lineTo(24, wy + 86);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // 3. 課室前門
+          ctx.fillStyle = '#5c381c';
+          ctx.fillRect(138, 22, 66, 76);
+          ctx.fillStyle = '#784b29';
+          ctx.fillRect(144, 28, 54, 70);
+          ctx.fillStyle = '#a8dadc';
+          ctx.fillRect(154, 38, 34, 26);
+
+          ctx.fillStyle = '#1d3557';
+          ctx.fillRect(160, 10, 22, 12);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '9px "DotGothic16", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('3B 班', 171, 19);
+
+          // 4. 掛牆時鐘外框
+          ctx.fillStyle = '#472811';
+          ctx.beginPath();
+          ctx.arc(240, 44, 17, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(240, 44, 14, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 5. 大型綠色黑板
+          ctx.fillStyle = '#472811';
+          ctx.fillRect(274, 22, 392, 68);
+          ctx.fillStyle = '#1b4332';
+          ctx.fillRect(280, 27, 380, 58);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+          ctx.beginPath();
+          ctx.moveTo(295, 27);
+          ctx.lineTo(355, 27);
+          ctx.lineTo(315, 85);
+          ctx.lineTo(280, 85);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#784b29';
+          ctx.fillRect(272, 87, 396, 6);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(425, 84, 12, 3);
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(442, 84, 10, 3);
+          ctx.fillStyle = '#3a86ff';
+          ctx.fillRect(465, 81, 20, 6);
+
+          ctx.fillStyle = '#e9ecef';
+          ctx.font = '13px "DotGothic16", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('代課：自修（保持安靜）', 470, 50);
+          ctx.fillStyle = '#95d5b2';
+          ctx.font = '11px "DotGothic16", monospace';
+          ctx.fillText('值日生：陳大文  李小美', 470, 70);
+
+          // 6. 壁報板
+          ctx.fillStyle = '#6f4222';
+          ctx.fillRect(682, 24, 114, 62);
+          ctx.fillStyle = '#d4a373';
+          ctx.fillRect(686, 28, 106, 54);
+          ctx.fillStyle = '#ffadad';
+          ctx.fillRect(692, 33, 28, 22);
+          ctx.fillStyle = '#ffd6a5';
+          ctx.fillRect(725, 35, 26, 20);
+          ctx.fillStyle = '#caffbf';
+          ctx.fillRect(756, 32, 30, 24);
+          ctx.fillStyle = '#9bf6ff';
+          ctx.fillRect(698, 59, 42, 18);
+          ctx.fillStyle = '#bdb2ff';
+          ctx.fillRect(746, 59, 36, 18);
+
+          // 7. 吊扇總掣外框與冷氣機機身
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(812, 56, 18, 24);
+          ctx.fillStyle = '#f8f9fa';
+          ctx.fillRect(844, 34, 82, 30);
+          ctx.fillStyle = '#ced4da';
+          ctx.fillRect(844, 56, 82, 8);
+
+          // 8. 老師講台
+          const pod = CLASSROOM.podium;
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+          ctx.fillRect(pod.x + 4, pod.y + pod.h, pod.w, 6);
+          ctx.fillStyle = '#472811';
+          ctx.fillRect(pod.x, pod.y, pod.w, pod.h);
+          ctx.fillStyle = '#82522e';
+          ctx.fillRect(pod.x + 4, pod.y + 4, pod.w - 8, pod.h - 10);
+          ctx.fillStyle = '#9c6644';
+          ctx.fillRect(pod.x + 6, pod.y + 6, pod.w - 12, 8);
+
+          ctx.fillStyle = '#e63946';
+          ctx.fillRect(pod.x + 28, pod.y + 12, 34, 20);
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(pod.x + 32, pod.y + 15, 26, 4);
+
+          ctx.fillStyle = '#457b9d';
+          ctx.fillRect(pod.x + 172, pod.y + 10, 14, 18);
+          ctx.fillStyle = '#ffbe0b';
+          ctx.fillRect(pod.x + 175, pod.y + 4, 3, 7);
+          ctx.fillStyle = '#ff4d4d';
+          ctx.fillRect(pod.x + 180, pod.y + 5, 3, 6);
+
+          this.bgCacheCanvas = off;
         }
 
         /* ----------------------------------------------------------------------
@@ -3132,13 +3425,13 @@
             if (distToTeacher < 66 || distToReach < 56) {
               this.footballs.splice(i, 1);
               this.ballsConfiscated++;
-              const pts = 400 * this.combo;
+              const pts = 90 * this.combo;
               this.score += pts;
               this.majesty = Math.min(100, this.majesty + 15);
               this.sfx.playConfiscate();
               this.spawnShockwave(ball.x, ball.y, '#80ed99', 54);
               this.spawnFloatingText(ball.x, ball.y - 18, `⚽ 沒收足球! +${pts.toLocaleString()}`, '#80ed99', 1.1);
-              this.updateHUD();
+              this.hudDirty = true;
               return;
             }
           }
@@ -3178,17 +3471,17 @@
         }
 
         triggerHornetKill(hx, hy) {
-          const pts = 15000 * this.combo;
+          const pts = 1500 * this.combo;
           this.score += pts;
           this.majesty = 100;
           this.sfx.playJackpot();
           this.screenShake = 0.28;
           this.spawnCatchAnim(hx, hy, '🐝 徒手拍死!', '#ffd166', false);
           this.spawnShockwave(hx, hy, '#ffd166', 84);
-          this.spawnParticles(hx, hy, '#ff9f1c', 22);
+          this.spawnParticles(hx, hy, '#ff9f1c', 16);
           this.spawnFloatingText(hx, hy - 22, `🐝 徒手拍死虎頭蜂！+${pts.toLocaleString()} 威嚴全滿！`, '#ffd166', 1.35);
           this.hornet = null;
-          this.updateHUD();
+          this.hudDirty = true;
         }
 
         triggerIronManUnibeam() {
@@ -3213,7 +3506,7 @@
             if (st.state === 'STUDY') continue;
             const d = this.distToSegment(st.x, st.y - 10, t.x, t.y - 12, endX, endY);
             if (d <= 44) {
-              this.scoldStudent(st, true, true);
+              this.scoldStudent(st, true, true, 0, true);
             }
           }
           for (let k = this.ninjaClones.length - 1; k >= 0; k--) {
@@ -3227,7 +3520,7 @@
 
         triggerThorLightning() {
           const t = this.teacher;
-          this.screenShake = 0.36;
+          this.screenShake = 0.32;
           this.sfx.playRoar();
           this.spawnFloatingText(t.x, t.y - 42, '🔨 雷神天雷降臨！', '#90e0ef', 1.25);
 
@@ -3238,14 +3531,27 @@
           }
           const strikeList = targets.slice(0, 5);
           if (strikeList.length === 0) {
-            this.lightningBolts.push({ x: t.x + 60, y: t.y, life: 0.38, maxLife: 0.38 });
+            this.spawnLightningBolt(t.x + 60, t.y, 0.36);
           } else {
-            for (const st of strikeList) {
-              this.lightningBolts.push({ x: st.x, y: st.y, life: 0.42, maxLife: 0.42 });
-              this.spawnShockwave(st.x, st.y, '#90e0ef', 58);
-              this.scoldStudent(st, true, true);
-            }
+            strikeList.forEach((st, idx) => {
+              this.spawnLightningBolt(st.x, st.y, 0.4);
+              this.spawnShockwave(st.x, st.y, '#90e0ef', 56);
+              this.scoldStudent(st, true, true, 0, idx > 0);
+            });
           }
+        }
+
+        spawnLightningBolt(x, y, life = 0.4) {
+          this.lightningBolts.push({
+            x: Math.round(x),
+            y: Math.round(y),
+            mid1X: Math.round(x + 14),
+            mid1Y: Math.round(y * 0.45),
+            mid2X: Math.round(x - 12),
+            mid2Y: Math.round(y * 0.75),
+            life,
+            maxLife: life
+          });
         }
 
         triggerKungFuCombo() {
@@ -3260,9 +3566,11 @@
           this.paperPlanes = this.paperPlanes.filter((p) => Math.hypot(p.x - t.x, p.y - t.y) > radius);
           this.footballs = this.footballs.filter((b) => Math.hypot(b.x - t.x, b.y - t.y) > radius);
 
+          let hitIdx = 0;
           for (const st of this.students) {
             if (st.state !== 'STUDY' && Math.hypot(st.x - t.x, st.y - t.y) <= radius) {
-              this.scoldStudent(st, false, true);
+              this.scoldStudent(st, false, true, 0, hitIdx > 0);
+              hitIdx++;
             }
           }
         }
@@ -3313,9 +3621,11 @@
             return true;
           });
 
+          let hitIdx = 0;
           for (const st of this.students) {
             if (st.state !== 'STUDY' && Math.hypot(st.x - t.x, st.y - t.y) <= radius) {
-              this.scoldStudent(st, false, true);
+              this.scoldStudent(st, false, true, 0, hitIdx > 0);
+              hitIdx++;
             }
           }
         }
@@ -3333,41 +3643,41 @@
           let affected = 0;
           for (const st of this.students) {
             if (st.state !== 'STUDY') {
-              this.scoldStudent(st, true, false);
+              this.scoldStudent(st, true, false, 0, affected > 0);
               affected++;
             } else {
-              st.calmTimer = Math.max(st.calmTimer, 10);
+              st.calmTimer = Math.max(st.calmTimer, 2.5);
             }
           }
           if (affected === 0) {
-            this.score += 1200;
-            this.updateHUD();
+            this.score += 400;
+            this.hudDirty = true;
           }
         }
 
         checkClassroomObjectInteraction(reachCenter) {
           if (this.boardGraffiti && Math.hypot(reachCenter.x - 320, reachCenter.y - 105) < 62) {
             this.boardGraffiti = false;
-            const pts = 450 * this.combo;
+            const pts = 110 * this.combo;
             this.score += pts;
             this.chaos = Math.max(0, this.chaos - 10);
             this.sfx.playPraise();
             this.spawnParticles(320, 72, '#ffffff', 12);
             this.spawnFloatingText(320, 118, `🧽 擦乾淨黑板塗鴉！+${pts.toLocaleString()}`, '#80ed99', 1.15);
-            this.updateHUD();
+            this.hudDirty = true;
             return true;
           }
 
           if ((this.fanOverdriveTimer > 0 || this.acGustTimer > 0) && Math.hypot(reachCenter.x - 854, reachCenter.y - 108) < 68) {
             this.fanOverdriveTimer = 0;
             this.acGustTimer = 0;
-            const pts = 450 * this.combo;
+            const pts = 110 * this.combo;
             this.score += pts;
             this.chaos = Math.max(0, this.chaos - 10);
             this.sfx.playPraise();
             this.spawnShockwave(854, 108, '#4cc9f0', 56);
             this.spawnFloatingText(854, 122, `🔧 修復冷氣風扇總掣！+${pts.toLocaleString()}`, '#4cc9f0', 1.15);
-            this.updateHUD();
+            this.hudDirty = true;
             return true;
           }
 
@@ -3376,9 +3686,9 @@
             this.spawnShockwave(470, 130, '#ffd166', 130);
             this.chaos = Math.max(0, this.chaos - 8);
             this.majesty = Math.min(100, this.majesty + 12);
-            this.score += 180;
-            this.spawnFloatingText(470, 145, '📏 戒尺拍枱點名！全場收斂 +180', '#ffd166', 1.0);
-            this.updateHUD();
+            this.score += 50;
+            this.spawnFloatingText(470, 145, '📏 戒尺拍枱點名！全場收斂 +50', '#ffd166', 1.0);
+            this.hudDirty = true;
             return true;
           }
 
@@ -3472,9 +3782,11 @@
             return true;
           });
 
+          let hitIdx = 0;
           for (const st of this.students) {
             if (st.state !== 'STUDY' && Math.hypot(st.x - t.x, st.y - t.y) <= radius) {
-              this.scoldStudent(st, true, false);
+              this.scoldStudent(st, true, false, 0, hitIdx > 0);
+              hitIdx++;
             }
           }
         }
@@ -3483,18 +3795,17 @@
           const t = this.teacher;
           const f = this.getFacingVector();
           const reachCenter = { x: t.x + f.x * 40, y: t.y + f.y * 40 };
-
           let targetMischief = null;
-          let bestScore = Infinity;
+          let bestDist = Infinity;
 
           for (const st of this.students) {
             if (st.state === 'STUDY') continue;
-            const dReach = Math.hypot(st.x - reachCenter.x, st.y - reachCenter.y);
             const dBody = Math.hypot(st.x - t.x, st.y - t.y);
-            if (dReach <= 70 || dBody <= 58) {
-              const priority = Math.min(dReach, dBody);
-              if (priority < bestScore) {
-                bestScore = priority;
+            const dReach = Math.hypot(st.x - reachCenter.x, st.y - reachCenter.y);
+            if (dBody <= 56 || dReach <= 64) {
+              const scoreDist = Math.min(dBody * 0.9, dReach);
+              if (scoreDist < bestDist) {
+                bestDist = scoreDist;
                 targetMischief = st;
               }
             }
@@ -3502,13 +3813,13 @@
           return targetMischief;
         }
 
-        scoldStudent(st, isRemote = false, isFinisher = false, chainDepth = 0) {
+        scoldStudent(st, isRemote = false, isFinisher = false, chainDepth = 0, batchSilent = false) {
           if (st.state === 'STUDY') return;
           const mInfo = MISCHIEF_TYPES[st.state] || MISCHIEF_TYPES.CHAT;
           const caughtX = st.x;
           const caughtY = st.y;
           let countGain = 1;
-          let basePoints = mInfo.score + (isFinisher ? 480 : 0);
+          let basePoints = mInfo.score + (isFinisher ? 90 : 0);
 
           if (st.state === 'FIGHT') {
             countGain = 2;
@@ -3517,14 +3828,14 @@
               const partner = this.students[st.partnerId];
               if (partner) {
                 this.spawnCatchAnim(partner.x, partner.y, '💥 拉開!', '#4cc9f0', false);
-                this.resetStudentToStudy(partner, 4.5);
+                this.resetStudentToStudy(partner, 2.2);
                 partner.caughtAnimTimer = 0.65;
-                this.spawnParticles(partner.x, partner.y - 10, '#4cc9f0', 8);
+                if (!batchSilent) this.spawnParticles(partner.x, partner.y - 10, '#4cc9f0', 6);
               }
             }
           }
 
-          this.resetStudentToStudy(st, 4.5);
+          this.resetStudentToStudy(st, 2.2);
           st.caughtAnimTimer = 0.68;
 
           if (this.comboTimer > 0) {
@@ -3542,25 +3853,27 @@
           this.chaos = Math.max(0, this.chaos - (countGain === 2 ? 14 : (isFinisher ? 12 : 6)));
           this.majesty = Math.min(100, this.majesty + (countGain === 2 ? 40 : (isFinisher ? 34 : 22)));
 
-          if (!isFinisher) this.sfx.playScold(this.combo);
+          if (!isFinisher && !batchSilent) this.sfx.playScold(this.combo);
           this.spawnCatchAnim(
             caughtX,
             caughtY,
             chainDepth > 0 ? '⚡ 連坐!' : (isFinisher ? '💥 處決!' : '✋ 捉到!'),
             chainDepth > 0 ? '#ffe66d' : (isRemote ? '#4cc9f0' : '#ff4d4d'),
-            !isRemote,
+            !isRemote && !batchSilent,
             this.teacher.x,
             this.teacher.y
           );
-          this.spawnShockwave(caughtX, caughtY, isRemote ? '#4cc9f0' : '#ff4d4d', 68);
-          this.spawnParticles(caughtX, caughtY - 16, '#ffd166', 14);
+          if (!batchSilent) {
+            this.spawnShockwave(caughtX, caughtY, isRemote ? '#4cc9f0' : '#ff4d4d', 64);
+            this.spawnParticles(caughtX, caughtY - 16, '#ffd166', 8);
+          }
 
           const label = isFinisher
-            ? `💥 處決成功！+${gainedScore.toLocaleString()}`
+            ? `💥 處決！+${gainedScore.toLocaleString()}`
             : (countGain === 2
-              ? `💥 制止打交! +2人 (+${gainedScore.toLocaleString()})`
+              ? `💥 制止打交! +${gainedScore.toLocaleString()}`
               : (feverMult > 1 ? `🔥 ${feverMult}倍狂熱! +${gainedScore.toLocaleString()}` : `🗣️ 乖乖坐好! +${gainedScore.toLocaleString()}`));
-          this.spawnFloatingText(caughtX, caughtY - 34, label, feverMult > 1 ? '#ffe66d' : (countGain === 2 ? '#ff6b6b' : '#ffe66d'), 1.15);
+          this.spawnFloatingText(caughtX, caughtY - 34, label, feverMult > 1 ? '#ffe66d' : (countGain === 2 ? '#ff6b6b' : '#ffe66d'), 1.1);
 
           // 連坐法 (Chain-Scold Domino)：自動連鎖震懾距離 96px 內的鄰座搗蛋學生！
           if (chainDepth < 3) {
@@ -3574,23 +3887,17 @@
                   life: 0.45,
                   maxLife: 0.45
                 });
-                this.spawnShockwave(neighbor.x, neighbor.y, '#ffe66d', 46);
-                this.scoldStudent(neighbor, true, false, chainDepth + 1);
+                this.scoldStudent(neighbor, true, false, chainDepth + 1, true);
                 break;
               }
             }
           }
 
-          const comboBox = document.getElementById('hud-combo-box');
-          if (comboBox) {
-            comboBox.classList.remove('pop');
-            void comboBox.offsetWidth;
-            comboBox.classList.add('pop');
-          }
-          this.updateHUD();
+          this.comboPopTimer = 0.14;
+          this.hudDirty = true;
         }
 
-        resetStudentToStudy(st, calmSec = 4.5) {
+        resetStudentToStudy(st, calmSec = 2.2) {
           st.state = 'STUDY';
           st.stateTimer = 0;
           st.partnerId = null;
@@ -3616,7 +3923,7 @@
           }
 
           this.chaos = Math.max(0, this.chaos - 3);
-          this.score += 180;
+          this.score += 60;
 
           const troublemakers = this.students.filter((s) => s.state !== 'STUDY');
           if (troublemakers.length > 0 && Math.random() < 0.45) {
@@ -3625,9 +3932,9 @@
             this.sfx.playSnitch();
             this.spawnFloatingText(st.x, st.y - 34, '🤫 打小報告：嗰邊有人曳！', '#4cc9f0', 1.2);
           } else {
-            this.spawnFloatingText(st.x, st.y - 32, '💖 親切勉勵！鄰座乖晒', '#80ed99', 1.0);
+            this.spawnFloatingText(st.x, st.y - 32, '💖 親切勉勵！鄰座乖晒 +60', '#80ed99', 1.0);
           }
-          this.updateHUD();
+          this.hudDirty = true;
         }
 
         triggerChalkThrow() {
@@ -3677,7 +3984,7 @@
           for (const st of this.students) {
             if (st.state !== 'STUDY') {
               if (Math.hypot(st.x - this.teacher.x, st.y - this.teacher.y) <= roarRadius) {
-                this.scoldStudent(st, true, false);
+                this.scoldStudent(st, true, false, 0, hitAny > 0);
                 hitAny++;
               }
             }
@@ -3685,8 +3992,8 @@
 
           if (hitAny === 0) {
             this.chaos = Math.max(0, this.chaos - 15);
-            this.score += 300;
-            this.updateHUD();
+            this.score += 120;
+            this.hudDirty = true;
           }
         }
 
@@ -3694,7 +4001,7 @@
          * 8. 學生行為 AI 與高頻率發癲排程
          * ---------------------------------------------------------------------- */
         triggerRandomMischief(forceImmediate = false, forcedType = null) {
-          const candidates = this.students.filter((st) => {
+          let candidates = this.students.filter((st) => {
             if (st.state !== 'STUDY') return false;
             if (!forceImmediate && st.calmTimer > 0) return false;
             const dist = Math.hypot(st.x - this.teacher.x, st.y - this.teacher.y);
@@ -3702,16 +4009,34 @@
             return true;
           });
 
-          if (candidates.length === 0) return;
+          // 若全班都在冷卻期導致無人可選，強制喚醒冷卻最快結束且距離老師較遠的學生，杜絕空窗期
+          if (candidates.length === 0) {
+            candidates = this.students.filter((st) => {
+              if (st.state !== 'STUDY') return false;
+              const dist = Math.hypot(st.x - this.teacher.x, st.y - this.teacher.y);
+              return dist >= 42;
+            });
+            if (candidates.length === 0) {
+              candidates = this.students.filter((st) => st.state === 'STUDY');
+            }
+            if (candidates.length === 0) return;
 
-          const f = this.getFacingVector();
-          candidates.sort((a, b) => {
-            const dotA = (a.x - this.teacher.x) * f.x + (a.y - this.teacher.y) * f.y;
-            const dotB = (b.x - this.teacher.x) * f.x + (b.y - this.teacher.y) * f.y;
-            return dotA - dotB + (Math.random() - 0.5) * 140;
-          });
+            candidates.sort((a, b) => {
+              const distA = Math.hypot(a.x - this.teacher.x, a.y - this.teacher.y);
+              const distB = Math.hypot(b.x - this.teacher.x, b.y - this.teacher.y);
+              return (a.calmTimer * 90 - distA * 0.4) - (b.calmTimer * 90 - distB * 0.4) + (Math.random() - 0.5) * 90;
+            });
+          } else {
+            const f = this.getFacingVector();
+            candidates.sort((a, b) => {
+              const dotA = (a.x - this.teacher.x) * f.x + (a.y - this.teacher.y) * f.y;
+              const dotB = (b.x - this.teacher.x) * f.x + (b.y - this.teacher.y) * f.y;
+              return dotA - dotB + (Math.random() - 0.5) * 140;
+            });
+          }
 
           const chosen = candidates[0];
+          chosen.calmTimer = 0;
           const elapsed = this.duration - this.timeLeft;
 
           const pool = ['GAME', 'CHAT', 'SCREAM', 'THROW', 'VANDAL', 'ROAM', 'NOODLE', 'NINJA', 'MECHA', 'CHUUNI'];
@@ -4088,6 +4413,9 @@
             }
             if (this.comboTimer === 0) this.combo = 1;
           }
+          if (this.comboPopTimer > 0) {
+            this.comboPopTimer = Math.max(0, this.comboPopTimer - dt);
+          }
           if (this.screenShake > 0) {
             this.screenShake = Math.max(0, this.screenShake - dt);
           }
@@ -4117,32 +4445,40 @@
             if (this.inspectorActiveTimer <= 0) {
               if (this.inspectorHighChaosTicks < 1.8) {
                 this.scoldedCount += 5;
-                this.score += 35000;
+                this.score += 4000;
                 this.sfx.playPraise();
-                this.spawnFloatingText(210, 144, '🌟 主任讚賞：管理有方！+5人 +35,000分', '#80ed99', 1.6);
+                this.spawnFloatingText(185, 130, '🌟 訓導主任讚賞！獎勵 +5 人 & +4,000 分', '#80ed99', 1.6);
               } else {
-                this.score = Math.max(0, this.score - 4000);
-                this.chaos = Math.min(100, this.chaos + 12);
-                this.sfx.playInspector();
-                this.spawnFloatingText(210, 144, '💢 主任皺眉：課室太嘈！-4,000分', '#ff4d4d', 1.6);
+                this.chaos = Math.min(100, this.chaos + 10);
+                this.spawnFloatingText(185, 130, '💢 訓導主任黑面警告！分貝 +10%', '#ff4d4d', 1.5);
               }
             }
           }
 
-          // 大幅調高學生搗蛋生成頻率
+          // 大幅調高學生搗蛋生成頻率，並設最低同場搞事人數保底，杜絕無人「曳」的空窗期
           const progress = elapsed / this.duration;
-          const activeMischiefCount = this.students.filter((s) => s.state !== 'STUDY').length;
+          let activeMischiefCount = this.students.filter((s) => s.state !== 'STUDY').length;
+          const minConcurrent = this.timeLeft <= 10 ? 7 : Math.min(6, 4 + Math.floor(progress * 2));
           const maxConcurrent = this.timeLeft <= 10 ? 18 : Math.min(15, 8 + Math.floor(progress * 7));
 
           if (this.timeStopTimer <= 0) {
+            if (activeMischiefCount < minConcurrent) {
+              const deficit = minConcurrent - activeMischiefCount;
+              for (let m = 0; m < deficit; m++) {
+                this.triggerRandomMischief(true);
+              }
+              activeMischiefCount = this.students.filter((s) => s.state !== 'STUDY').length;
+              this.mischiefSpawnTimer = Math.min(this.mischiefSpawnTimer, 0.35);
+            }
+
             this.mischiefSpawnTimer -= dt;
             if (this.mischiefSpawnTimer <= 0 && activeMischiefCount < maxConcurrent) {
               this.triggerRandomMischief(false);
-              if (activeMischiefCount < 5 || Math.random() < 0.48) {
+              if (activeMischiefCount < 6 || Math.random() < 0.52) {
                 this.triggerRandomMischief(false);
               }
-              const baseInterval = this.timeLeft <= 10 ? 0.30 : Math.max(0.42, 0.92 - progress * 0.48);
-              this.mischiefSpawnTimer = baseInterval + Math.random() * 0.25;
+              const baseInterval = this.timeLeft <= 10 ? 0.28 : Math.max(0.38, 0.85 - progress * 0.45);
+              this.mischiefSpawnTimer = baseInterval + Math.random() * 0.22;
             }
           }
 
@@ -4322,11 +4658,11 @@
             this.mysteryBag = null;
             this.sfx.playJackpot();
             this.screenShake = 0.28;
-            const bonus = 12000 * this.combo;
+            const bonus = 1250 * this.combo;
             this.score += bonus;
             this.majesty = 100;
             this.spawnShockwave(bx, by, '#ffd166', 105);
-            this.spawnParticles(bx, by, '#ffd166', 24);
+            this.spawnParticles(bx, by, '#ffd166', 18);
             this.spawnFloatingText(bx, by - 36, `🎁 黃金書包大爆發！+${bonus.toLocaleString()} ＆ 雙倍神裝！`, '#ffd166', 1.35);
             this.powerups.push({ x: Math.max(80, bx - 36), y: by, kind: 'IRONMAN', life: 14.0 });
             this.powerups.push({ x: Math.min(880, bx + 36), y: by, kind: 'PAMIC', life: 14.0 });
@@ -4763,11 +5099,13 @@
         }
 
         spawnShockwave(x, y, color, maxR = 60) {
+          if (this.shockwaves.length >= 16) this.shockwaves.shift();
           this.shockwaves.push({ x, y, r: 10, maxR, color, life: 0.35 });
         }
 
         spawnParticles(x, y, color, count = 8) {
           for (let i = 0; i < count; i++) {
+            if (this.particles.length >= 130) this.particles.shift();
             const ang = Math.random() * Math.PI * 2;
             const spd = 45 + Math.random() * 110;
             this.particles.push({
@@ -4782,6 +5120,7 @@
         }
 
         spawnFloatingText(x, y, text, color = '#ffe66d', duration = 1.0) {
+          if (this.floatingTexts.length >= 18) this.floatingTexts.shift();
           this.floatingTexts.push({ x, y, text, color, life: duration, maxLife: duration });
         }
 
@@ -4790,6 +5129,13 @@
          * ---------------------------------------------------------------------- */
         updateHUD() {
           document.getElementById('hud-scolded').textContent = this.scoldedCount;
+          const scoreEl = document.getElementById('hud-score');
+          if (scoreEl) scoreEl.textContent = this.score.toLocaleString();
+
+          const comboBox = document.getElementById('hud-combo-box');
+          if (comboBox) {
+            comboBox.classList.toggle('pop', this.comboPopTimer > 0);
+          }
 
           const comboText = document.getElementById('hud-combo');
           const comboBar = document.getElementById('hud-combo-bar');
@@ -5238,10 +5584,10 @@
             ctx.strokeStyle = '#90e0ef';
             ctx.lineWidth = 6;
             ctx.beginPath();
-            ctx.moveTo(Math.round(lt.x - 18), 0);
-            ctx.lineTo(Math.round(lt.x + 14), Math.round(lt.y * 0.45));
-            ctx.lineTo(Math.round(lt.x - 12), Math.round(lt.y * 0.75));
-            ctx.lineTo(Math.round(lt.x), Math.round(lt.y));
+            ctx.moveTo(lt.x - 18, 0);
+            ctx.lineTo(lt.mid1X, lt.mid1Y);
+            ctx.lineTo(lt.mid2X, lt.mid2Y);
+            ctx.lineTo(lt.x, lt.y);
             ctx.stroke();
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 2;
@@ -5404,99 +5750,24 @@
         }
 
         drawClassroomBackground(ctx) {
-          // 1. 溫暖多層次 16-bit 柚木拼接地板
-          ctx.fillStyle = '#c89660';
-          ctx.fillRect(24, 98, 912, 540);
-
-          for (let y = 98; y < 638; y += 24) {
-            const rowIdx = Math.floor((y - 98) / 24);
-            ctx.fillStyle = rowIdx % 2 === 0 ? '#c89660' : '#be8a54';
-            ctx.fillRect(24, y, 912, 23);
-
-            ctx.fillStyle = '#a4703c';
-            ctx.fillRect(24, y + 23, 912, 1);
-
-            const offset = (rowIdx % 2) * 32;
-            for (let x = 24 + offset; x < 936; x += 64) {
-              ctx.fillStyle = '#a4703c';
-              ctx.fillRect(x, y, 2, 23);
-              ctx.fillStyle = '#d8a874';
-              ctx.fillRect(x + 2, y + 2, 12, 2);
-            }
+          // 直接貼上預先渲染好的 16-bit 啡色木板課室靜態背景，大幅提升流暢度
+          if (this.bgCacheCanvas) {
+            ctx.drawImage(this.bgCacheCanvas, 0, 0);
           }
 
-          // 2. 課室四面牆身：香港經典上米白、下薄荷綠雙色牆 + 木腰線
-          ctx.fillStyle = '#181422';
-          ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-
-          ctx.fillStyle = '#f4f1de';
-          ctx.fillRect(24, 14, 912, 52);
-
-          ctx.fillStyle = '#95d5b2';
-          ctx.fillRect(24, 66, 912, 32);
-
-          ctx.fillStyle = '#7f4f24';
-          ctx.fillRect(24, 63, 912, 4);
-          ctx.fillStyle = '#582f0e';
-          ctx.fillRect(24, 95, 912, 4);
-
-          ctx.fillStyle = '#7f4f24';
-          ctx.fillRect(16, 14, 8, 632);
-          ctx.fillRect(936, 14, 8, 632);
-          ctx.fillRect(16, 638, 928, 10);
-
-          // 左側窗台與陽光斜射光束（帶微塵粒子）
-          for (let wy = 160; wy <= 470; wy += 140) {
-            ctx.fillStyle = '#4cc9f0';
-            ctx.fillRect(12, wy, 12, 86);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(14, wy + 4, 3, 78);
-
-            ctx.fillStyle = 'rgba(255, 250, 210, 0.13)';
-            ctx.beginPath();
-            ctx.moveTo(24, wy);
-            ctx.lineTo(155, wy + 34);
-            ctx.lineTo(155, wy + 124);
-            ctx.lineTo(24, wy + 86);
-            ctx.closePath();
-            ctx.fill();
-          }
-
-          // 3. 課室前門（訓導主任巡樓玻璃窗）
-          ctx.fillStyle = '#6f4518';
-          ctx.fillRect(138, 22, 66, 76);
-          ctx.fillStyle = '#8d5b28';
-          ctx.fillRect(144, 28, 54, 70);
-          ctx.fillStyle = '#a8dadc';
-          ctx.fillRect(154, 38, 34, 26);
-
-          ctx.fillStyle = '#1d3557';
-          ctx.fillRect(160, 10, 22, 12);
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '9px "DotGothic16", monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText('3B 班', 171, 19);
-
+          // 動態元素 1：前門玻璃窗的訓導主任巡樓狀態
           if (this.inspectorWarningTimer > 0) {
-            ctx.fillStyle = 'rgba(255, 230, 109, 0.9)';
+            ctx.fillStyle = 'rgba(255, 230, 109, 0.92)';
             ctx.fillRect(154, 38, 34, 26);
             ctx.fillStyle = '#14111c';
             ctx.font = 'bold 14px monospace';
+            ctx.textAlign = 'center';
             ctx.fillText('!', 171, 56);
           } else if (this.inspectorActiveTimer > 0) {
             ctx.drawImage(SPRITES.inspector, 155, 36);
           }
 
-          // 4. 課室掛牆時鐘（時分針隨 14:00 -> 14:30 轉動！）
-          ctx.fillStyle = '#582f0e';
-          ctx.beginPath();
-          ctx.arc(240, 44, 17, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(240, 44, 14, 0, Math.PI * 2);
-          ctx.fill();
-
+          // 動態元素 2：課室掛牆時鐘指針
           const elapsedRatio = Math.max(0, Math.min(1, 1 - this.timeLeft / this.duration));
           const minAng = elapsedRatio * Math.PI - Math.PI / 2;
           ctx.strokeStyle = '#14111c';
@@ -5508,218 +5779,135 @@
           ctx.lineTo(240 + Math.cos(minAng) * 11, 44 + Math.sin(minAng) * 11);
           ctx.stroke();
 
-          // 5. 大型綠色黑板（加厚木框、反光紋與板書）
-          ctx.fillStyle = '#582f0e';
-          ctx.fillRect(274, 22, 392, 68);
-          ctx.fillStyle = '#1b4332';
-          ctx.fillRect(280, 27, 380, 58);
-
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-          ctx.beginPath();
-          ctx.moveTo(295, 27);
-          ctx.lineTo(355, 27);
-          ctx.lineTo(315, 85);
-          ctx.lineTo(280, 85);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.fillStyle = '#8d5524';
-          ctx.fillRect(272, 87, 396, 6);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(425, 84, 12, 3);
-          ctx.fillStyle = '#ffd166';
-          ctx.fillRect(442, 84, 10, 3);
-          ctx.fillStyle = '#3a86ff';
-          ctx.fillRect(465, 81, 20, 6);
-
-          ctx.fillStyle = '#e9ecef';
-          ctx.font = '13px "DotGothic16", monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText('代課：自修（保持安靜）', 470, 50);
-          ctx.fillStyle = '#95d5b2';
-          ctx.font = '11px "DotGothic16", monospace';
-          ctx.fillText('值日生：陳大文  李小美', 470, 70);
-
+          // 動態元素 3：黑板惡搞塗鴉提示
           if (this.boardGraffiti) {
             ctx.fillStyle = '#ff6b6b';
             ctx.font = 'bold 12px "DotGothic16", monospace';
+            ctx.textAlign = 'center';
             ctx.fillText('老師大笨蛋🤪', 332, 74);
             this.drawPixelBadge(ctx, 320, 108, '🧽 按動作鍵擦黑板!', '#ff6b6b');
           }
 
-          // 6. 壁報板（貼滿彩色海報與值日表）
-          ctx.fillStyle = '#7f4f24';
-          ctx.fillRect(682, 24, 114, 62);
-          ctx.fillStyle = '#d4a373';
-          ctx.fillRect(686, 28, 106, 54);
-          ctx.fillStyle = '#ffadad';
-          ctx.fillRect(692, 33, 28, 22);
-          ctx.fillStyle = '#ffd6a5';
-          ctx.fillRect(725, 35, 26, 20);
-          ctx.fillStyle = '#caffbf';
-          ctx.fillRect(756, 32, 30, 24);
-          ctx.fillStyle = '#9bf6ff';
-          ctx.fillRect(698, 59, 42, 18);
-          ctx.fillStyle = '#bdb2ff';
-          ctx.fillRect(746, 59, 36, 18);
-
-          // 7. 吊扇總掣與分體式冷氣機
-          ctx.fillStyle = '#e2e8f0';
-          ctx.fillRect(812, 56, 18, 24);
+          // 動態元素 4：吊扇總掣與冷氣機指示燈
           ctx.fillStyle = this.fanOverdriveTimer > 0 ? '#ff4d4d' : '#52b788';
           ctx.fillRect(817, 63, 8, 10);
-
-          ctx.fillStyle = '#f8f9fa';
-          ctx.fillRect(844, 34, 82, 30);
-          ctx.fillStyle = '#ced4da';
-          ctx.fillRect(844, 56, 82, 8);
           ctx.fillStyle = this.acGustTimer > 0 ? '#4cc9f0' : '#80ed99';
           ctx.fillRect(914, 42, 6, 6);
 
           if (this.fanOverdriveTimer > 0 || this.acGustTimer > 0) {
             this.drawPixelBadge(ctx, 854, 114, '🔧 按動作鍵關總掣!', '#4cc9f0');
           }
-
-          // 8. 老師講台（木紋立體感 + 點名簿 + 筆筒 + 粉筆盒）
-          const pod = CLASSROOM.podium;
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-          ctx.fillRect(pod.x + 4, pod.y + pod.h, pod.w, 6);
-          ctx.fillStyle = '#582f0e';
-          ctx.fillRect(pod.x, pod.y, pod.w, pod.h);
-          ctx.fillStyle = '#9c6644';
-          ctx.fillRect(pod.x + 4, pod.y + 4, pod.w - 8, pod.h - 10);
-          ctx.fillStyle = '#b08968';
-          ctx.fillRect(pod.x + 6, pod.y + 6, pod.w - 12, 8);
-
-          ctx.fillStyle = '#e63946';
-          ctx.fillRect(pod.x + 28, pod.y + 12, 34, 20);
-          ctx.fillStyle = '#ffd166';
-          ctx.fillRect(pod.x + 32, pod.y + 15, 26, 4);
-
-          ctx.fillStyle = '#457b9d';
-          ctx.fillRect(pod.x + 172, pod.y + 10, 14, 18);
-          ctx.fillStyle = '#ffbe0b';
-          ctx.fillRect(pod.x + 175, pod.y + 4, 3, 7);
-          ctx.fillStyle = '#ff4d4d';
-          ctx.fillRect(pod.x + 180, pod.y + 5, 3, 6);
         }
 
         drawDesk(ctx, d) {
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-          ctx.fillRect(d.x + 4, d.y + d.h + 10, d.w - 4, 8);
+          const x = Math.round(d.x);
+          const y = Math.round(d.y);
 
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(d.x + 16, d.y + d.h + 6, d.w - 32, 12);
-          ctx.fillStyle = '#64748b';
-          ctx.fillRect(d.x + 18, d.y + d.h + 7, d.w - 36, 4);
+          // 書桌陰影與深啡木桌腳
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+          ctx.fillRect(x + 3, y + d.h, d.w - 6, 6);
+          ctx.fillStyle = '#472811';
+          ctx.fillRect(x + 5, y + d.h - 4, 6, 14);
+          ctx.fillRect(x + d.w - 11, y + d.h - 4, 6, 14);
 
-          ctx.fillStyle = '#5c3a21';
-          ctx.fillRect(d.x, d.y, d.w, d.h);
-          ctx.fillStyle = '#b07d4f';
-          ctx.fillRect(d.x + 3, d.y + 3, d.w - 6, d.h - 8);
-          ctx.fillStyle = '#c89b6e';
-          ctx.fillRect(d.x + 4, d.y + 4, d.w - 8, 5);
+          // 書桌桌面
+          ctx.fillStyle = '#472811';
+          ctx.fillRect(x, y, d.w, d.h);
+          ctx.fillStyle = '#82522e';
+          ctx.fillRect(x + 3, y + 3, d.w - 6, d.h - 8);
+          ctx.fillStyle = '#a47148';
+          ctx.fillRect(x + 4, y + 4, d.w - 8, 6);
 
+          // 桌面課本與文具筆袋細節
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(d.x + 14, d.y + 9, 22, 14);
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillRect(d.x + 24, d.y + 9, 2, 14);
-          ctx.fillStyle = '#cbd5e1';
-          ctx.fillRect(d.x + 16, d.y + 13, 6, 2);
-          ctx.fillRect(d.x + 28, d.y + 13, 6, 2);
-          ctx.fillRect(d.x + 16, d.y + 18, 6, 2);
-          ctx.fillRect(d.x + 28, d.y + 18, 6, 2);
-
-          ctx.fillStyle = '#ffbe0b';
-          ctx.fillRect(d.x + 42, d.y + 10, 4, 13);
-          ctx.fillStyle = '#4361ee';
-          ctx.fillRect(d.x + 49, d.y + 12, 3, 10);
+          ctx.fillRect(x + 12, y + 10, 18, 13);
+          ctx.fillStyle = '#4cc9f0';
+          ctx.fillRect(x + 14, y + 12, 14, 4);
+          ctx.fillStyle = '#e63946';
+          ctx.fillRect(x + 38, y + 13, 14, 6);
         }
 
         drawStudent(ctx, st) {
-          let sprite = st.gender === 'boy' ? SPRITES.studentBoy : SPRITES.studentGirl;
-          if (st.state === 'GAME') sprite = SPRITES.studentGame;
-          else if (st.state === 'SCREAM') sprite = SPRITES.studentScream;
-          else if (st.state === 'NOODLE') sprite = SPRITES.studentNoodle;
-          else if (st.state === 'MECHA') sprite = SPRITES.studentMecha;
-          else if (st.state === 'NINJA') sprite = SPRITES.studentNinja;
-          else if (st.state === 'CHUUNI') sprite = SPRITES.studentChuuni;
-          else if (st.shockTimer > 0 || st.caughtAnimTimer > 0) sprite = SPRITES.studentShock;
+          const sx = Math.round(st.x);
+          const sy = Math.round(st.y);
 
-          let offsetX = 0;
-          let bobY = 0;
-          if (st.caughtAnimTimer > 0) {
-            const p = 1 - st.caughtAnimTimer / 0.68;
-            bobY = -Math.round(Math.sin(p * Math.PI) * 20);
-            offsetX = Math.round(Math.sin(this.animClock * 42) * 3);
-          } else if (st.state === 'STUDY') {
-            bobY = Math.round(Math.sin(this.animClock * 4 + st.animOffset) * 1.2);
-          } else if (st.state === 'FIGHT') {
-            offsetX = Math.round(Math.sin(this.animClock * 28 + st.id) * 4);
-            bobY = Math.round(Math.cos(this.animClock * 24) * 2);
-          } else if (st.state === 'SCREAM' || st.state === 'CHUUNI') {
-            bobY = -Math.abs(Math.round(Math.sin(this.animClock * 14) * 3));
-          } else if (st.state === 'NINJA') {
-            offsetX = Math.round(Math.sin(this.animClock * 22) * 4);
-            bobY = -Math.abs(Math.round(Math.sin(this.animClock * 16) * 4));
-          }
-
-          const drawX = Math.round(st.x - 16 + offsetX);
-          const drawY = Math.round(st.y - 25 + bobY);
-
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+          // 學生腳底陰影
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
           ctx.beginPath();
-          ctx.ellipse(Math.round(st.x), Math.round(st.y + 10), 12, 5, 0, 0, Math.PI * 2);
+          ctx.ellipse(sx, sy + 9, 12, 5, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          if (st.state === 'CHUUNI') {
-            const auraR = 22 + Math.sin(this.animClock * 18) * 4;
-            ctx.fillStyle = 'rgba(247, 37, 133, 0.32)';
-            ctx.beginPath();
-            ctx.arc(Math.round(st.x), Math.round(st.y - 8), auraR, 0, Math.PI * 2);
-            ctx.fill();
+          let sprite = st.gender === 'boy' ? SPRITES.studentBoy : SPRITES.studentGirl;
+          let offsetX = 0;
+          let offsetY = 0;
+
+          if (st.state === 'STUDY') {
+            if (st.shockTimer > 0) {
+              sprite = SPRITES.studentShock;
+            } else {
+              // 溫書時微幅點頭與寫字動作
+              offsetY = Math.round(Math.sin(this.animClock * 3.5 + st.animOffset) * 1);
+            }
           } else if (st.state === 'GAME') {
-            ctx.fillStyle = `rgba(76, 201, 240, ${0.22 + Math.sin(this.animClock * 24) * 0.12})`;
-            ctx.beginPath();
-            ctx.arc(Math.round(st.x), Math.round(st.y - 6), 17, 0, Math.PI * 2);
-            ctx.fill();
+            sprite = SPRITES.studentGame;
+            offsetY = Math.abs(Math.round(Math.sin(this.animClock * 12 + st.animOffset) * 2));
           } else if (st.state === 'SCREAM') {
-            const waveR = 14 + ((this.animClock * 36) % 22);
+            sprite = SPRITES.studentScream;
+            offsetX = Math.round(Math.sin(this.animClock * 32) * 2);
+            offsetY = -Math.abs(Math.round(Math.sin(this.animClock * 16) * 4));
+          } else if (st.state === 'NOODLE') {
+            sprite = SPRITES.studentNoodle;
+            offsetY = Math.round(Math.sin(this.animClock * 8 + st.animOffset) * 1.5);
+          } else if (st.state === 'NINJA') {
+            sprite = SPRITES.studentNinja;
+            offsetY = -Math.abs(Math.round(Math.sin(this.animClock * 20) * 3));
+          } else if (st.state === 'CHUUNI') {
+            sprite = SPRITES.studentChuuni;
+            offsetX = Math.round(Math.sin(this.animClock * 28) * 2);
+            ctx.fillStyle = 'rgba(247, 37, 133, 0.25)';
+            ctx.beginPath();
+            ctx.arc(sx, sy - 10, 20 + Math.sin(this.animClock * 18) * 3, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (st.state === 'MECHA') {
+            sprite = SPRITES.studentMecha;
+            offsetY = -Math.abs(Math.round(Math.sin(this.animClock * 10) * 2));
+          } else if (st.state === 'FIGHT') {
+            sprite = SPRITES.studentScream;
+            offsetX = Math.round(Math.sin(this.animClock * 36 + st.id) * 4);
+            offsetY = -Math.abs(Math.round(Math.cos(this.animClock * 28 + st.id) * 4));
+          } else {
+            // CHAT / THROW / VANDAL / ROAM
+            offsetY = -Math.abs(Math.round(Math.sin(this.animClock * 14 + st.animOffset) * 3));
+          }
+
+          // 被老師訓話嚇到彈起的拋物線動畫
+          if (st.caughtAnimTimer > 0) {
+            const p = st.caughtAnimTimer / 0.68;
+            offsetY -= Math.round(Math.sin(p * Math.PI) * 14);
+          }
+
+          ctx.drawImage(sprite, sx - 16 + offsetX, sy - 25 + offsetY);
+
+          // 搗蛋行為專屬動態粒子細節
+          if (st.state === 'GAME') {
+            ctx.fillStyle = 'rgba(76, 201, 240, 0.35)';
+            ctx.fillRect(sx - 8, sy - 16 + offsetY, 16, 8);
+          } else if (st.state === 'SCREAM') {
+            const waveR = 14 + ((this.animClock * 26) % 14);
             ctx.strokeStyle = 'rgba(255, 77, 77, 0.65)';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.arc(Math.round(st.x), Math.round(st.y - 16), waveR, 0, Math.PI * 2);
+            ctx.arc(sx, sy - 18, waveR, -Math.PI * 0.85, -Math.PI * 0.15);
             ctx.stroke();
-          }
-
-          ctx.drawImage(sprite, drawX, drawY);
-
-          if (st.state === 'NOODLE') {
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-            ctx.lineWidth = 2;
-            for (let s = -1; s <= 1; s += 2) {
-              const sy = st.y - 14 - ((this.animClock * 28 + s * 8) % 18);
-              const sx = st.x + s * 5 + Math.sin(this.animClock * 10 + s) * 2;
-              ctx.beginPath();
-              ctx.moveTo(Math.round(sx), Math.round(sy));
-              ctx.lineTo(Math.round(sx + 2), Math.round(sy - 5));
-              ctx.stroke();
-            }
-          }
-
-          if (st.caughtAnimTimer > 0) {
-            ctx.fillStyle = '#4cc9f0';
-            const dropOffset = Math.round((1 - st.caughtAnimTimer / 0.68) * 14);
-            ctx.fillRect(Math.round(st.x - 18 - dropOffset), Math.round(st.y - 26 - dropOffset * 0.5), 4, 4);
-            ctx.fillRect(Math.round(st.x + 15 + dropOffset), Math.round(st.y - 26 - dropOffset * 0.5), 4, 4);
-          }
-
-          if (st.state === 'FIGHT' && st.partnerId !== null && st.id < st.partnerId) {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-            const dustX = Math.round(st.x + 8 + Math.cos(this.animClock * 20) * 6);
-            const dustY = Math.round(st.y - 6 + Math.sin(this.animClock * 20) * 4);
+          } else if (st.state === 'NOODLE') {
+            const steamY = ((this.animClock * 22 + st.id * 7) % 14);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.fillRect(sx - 4, Math.round(sy - 14 - steamY), 3, 3);
+            ctx.fillRect(sx + 3, Math.round(sy - 17 - steamY), 3, 3);
+          } else if (st.state === 'FIGHT' && st.partnerId !== null && st.id < st.partnerId) {
+            ctx.fillStyle = 'rgba(255, 230, 109, 0.5)';
             ctx.beginPath();
-            ctx.arc(dustX, dustY, 9, 0, Math.PI * 2);
+            ctx.arc(sx + 8, sy - 8, 12 + Math.sin(this.animClock * 30) * 4, 0, Math.PI * 2);
             ctx.fill();
           }
         }
