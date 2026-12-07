@@ -306,7 +306,7 @@
   <h1>夜校</h1>
   <h2>NIGHT SCHOOL</h2>
   <div class="tag">放學後，唔好返嚟。</div>
-  <div class="tag" style="color:#e8c832;font-size:15px">Beta Ver. · 第一章「醒來」· 第二章「禮堂」</div>
+  <div class="tag" style="color:#e8c832;font-size:15px">Beta Ver. · 第一章「醒來」· 第二章「禮堂」· 第三章「地庫」</div>
   <button class="bigbtn" id="btnStart">入 校</button>
   <button class="bigbtn hidden" id="btnContinue">繼 續</button>
   <div id="modeRow">
@@ -582,6 +582,7 @@ function build1F(){
   setT(g,11,1,T.PROP);                       // 課室班相 class photo board
   // caretaker closet boxes
   setT(g,17,16,T.PROP); setT(g,21,17,T.PROP);
+  setT(g,22,17,T.PROP);                      // 貨𨋢上層 (Ch3 — 1/F end)
   // toilets: sinks + cubicles
   setT(g,30,13,T.PROP); setT(g,31,13,T.PROP);
   setT(g,30,19,T.PROP); setT(g,32,19,T.PROP); setT(g,34,19,T.PROP); setT(g,36,19,T.PROP);
@@ -614,19 +615,24 @@ function buildB1(){
   rectT(g, 1, 13, 12, 20, T.FLOOR);  // 地庫倉庫 warehouse
   rectT(g, 15, 13, 24, 20, T.FLOOR); // 舊飯堂廚房 old kitchen
   rectT(g, 27, 13, 38, 20, T.FLOOR); // 泵房 pump room
-  setT(g,6,8,T.DOOR); setT(g,19,8,T.DOOR); setT(g,32,8,T.DOOR);
+  setT(g,6,8,T.DOOR); setT(g,19,8,T.DOOR_LOCKED); setT(g,32,8,T.DOOR); // archive door — water-blocked until the pump puzzle (Ch3)
+  setT(g,12,8,T.LOCKER); setT(g,26,8,T.LOCKER); // B1 corridor lockers (Ch3)
   setT(g,6,12,T.DOOR); setT(g,19,12,T.DOOR); setT(g,32,12,T.DOOR);
   setT(g,2,10,T.STAIR);              // staircase up to G/F (west end)
+  setT(g,38,12,T.PROP);              // 鎖死鐵門 (Ch3 — foreshadow only, never opens)
+  setT(g,12,16,T.PROP);              // 地庫貨𨋢 (Ch3 — B1 end)
   // archive shelves + the old class photos wall
   setT(g,16,2,T.PROP); setT(g,17,2,T.PROP); setT(g,21,2,T.PROP); setT(g,22,2,T.PROP);
   setT(g,16,5,T.PROP); setT(g,22,5,T.PROP);
-  setT(g,19,1,T.PROP); setT(g,20,1,T.PROP); // 歷屆班相 (content lands in Ch3)
+  setT(g,18,1,T.PROP); setT(g,19,1,T.PROP); setT(g,20,1,T.PROP); // 歷屆班相 1972/1985/1999 (Ch3)
   // warehouse crates
   setT(g,2,14,T.PROP); setT(g,3,14,T.PROP); setT(g,9,18,T.PROP); setT(g,10,18,T.PROP);
   // old kitchen counters
   setT(g,16,14,T.PROP); setT(g,17,14,T.PROP); setT(g,22,14,T.PROP);
+  setT(g,23,14,T.PROP); // 舊錄音機 (Ch3)
   // pump machinery
-  setT(g,30,15,T.PROP); setT(g,31,15,T.PROP); setT(g,35,18,T.PROP);
+  setT(g,30,15,T.PROP); setT(g,31,15,T.PROP); setT(g,35,18,T.PROP); // 泵房水掣 (Ch3)
+  setT(g,29,15,T.PROP); // 泵房守則 (Ch3)
   // B101: rows of old desks + the blackboard
   setT(g,29,2,T.PROP); setT(g,32,2,T.PROP); setT(g,35,2,T.PROP);
   setT(g,29,5,T.PROP); setT(g,35,5,T.PROP);
@@ -822,6 +828,17 @@ const PROPS = {
   '0,29,12': { kind:'portrait', label:'舊校長肖像畫' },
   '0,27,19': { kind:'chart',    label:'後台企位表' },
   '0,13,20': { kind:'cctv',     label:'保安室 CCTV' },
+  '3,30,15': { kind:'valveMain', label:'主水掣' },
+  '3,35,18': { kind:'valveDrain', label:'排水掣' },
+  '3,29,15': { kind:'pumpnote', label:'泵房守則' },
+  '3,18,1':  { kind:'photo1972', label:'1972 班相' },
+  '3,19,1':  { kind:'photo1985', label:'1985 班相' },
+  '3,20,1':  { kind:'photo1999', label:'1999 班相' },
+  '3,23,14': { kind:'tapeplayer', label:'舊錄音機' },
+  '3,31,1':  { kind:'blackboard', label:'B101 黑板' },
+  '3,38,12': { kind:'irondoor', label:'鎖死鐵門' },
+  '3,12,16': { kind:'freightlift', label:'地庫貨𨋢' },
+  '1,22,17': { kind:'freightlift', label:'貨𨋢' },
 };
 /* Locked doors and the inventory key that opens each. A door with
    needProg instead of key opens when a puzzle flag is set (the lab
@@ -829,6 +846,7 @@ const PROPS = {
 const LOCKED_DOORS = [
   { f:1, x:6,  y:8,  key:'spareKey', flag:'doorUnlocked', label:'課室門' },
   { f:1, x:33, y:8,  key:'musicKey', flag:'musicUnlocked', label:'音樂室門' },
+  { f:3, x:19, y:8,  needProg:'pumpSolved', flag:'archiveUnlocked', label:'檔案室門', lockedMsg:'門口積水浸到膝頭——要去泵房排走啲水先入得去' },
   { f:0, x:24, y:12, key:'brassKey', flag:'hallUnlocked', label:'禮堂門' },
   { f:0, x:33, y:12, key:'brassKey', flag:'hallUnlocked', label:'禮堂門' },
   { f:0, x:20, y:8,  key:'keycard',  flag:'elecUnlocked', label:'電機房門' },
@@ -935,6 +953,8 @@ function buildPickups(){
     { id:'musicbox', f:1, x:37, y:5,  kind:'musicbox', name:'音樂盒', taken:false },
     { id:'oldphone', f:1, x:35, y:3,  kind:'oldphone', name:'琳嘅舊電話', taken:false, dormant:true },
     { id:'masterkey', f:0, x:30, y:17, kind:'masterkey', name:'外閘總掣鎖匙', taken:false, dormant:true },
+    { id:'tape', f:3, x:20, y:6, kind:'tape', name:'陳婆婆錄音帶', taken:false },
+    { id:'bat_b1', f:3, x:3, y:19, kind:'battery', name:'電池', taken:false },
   ];
   if(hard){
     // HARD: batteries are scarce — the classroom battery, one of the
@@ -975,6 +995,11 @@ const LIGHTS = [
   { f:0, x:20, y:8,  r:60, type:'exit' },  // electrical room door
   { f:1, x:7,  y:12, r:60, type:'exit' },  // lab door
   { f:1, x:2,  y:10, r:60, type:'exit' },  // roof staircase, 1/F end
+  { f:3, x:10, y:10, r:70, type:'red' },  // B1 corridor emergency light (west)
+  { f:3, x:20, y:10, r:70, type:'red' },  // B1 corridor emergency light (mid)
+  { f:3, x:30, y:10, r:70, type:'red' },  // B1 corridor emergency light (east)
+  { f:3, x:19, y:4,  r:60, type:'red' },  // archive emergency light
+  { f:3, x:32, y:16, r:60, type:'red' },  // pump-room emergency light
 ];
 /* The lore notes (8 in normal mode, +2 in HARD → x/10) + two uncounted
    readables (classphoto = desk-code source, thankyou = true-ending,
@@ -1003,6 +1028,13 @@ const NOTES = {
   congpower:{ title:'阿聰 — 飯堂枱底', body:'「唔該……唔該你……」阿聰喘住氣，「……仲有樣嘢。飯堂西翼嗰個電箱跳咗掣——我頭先匿埋嗰陣聽到「啪」一聲。\n\n幫我開埋佢先……開咗佢，我先敢俾張匙卡你。唔係嘅話，電機房嗰邊……我驚……」\n\n（西翼電箱喺飯堂西邊牆上面。）' },
   safeinner:{ title:'保險箱 — 入面', body:'保險箱入面，冇錢，冇文件。得一條舊鎖匙，上面黐住一張摺好嘅紙：\n\n「內閘鎖匙——開咗內閘，都唔等於出得去。\n外閘嗰把總掣鎖匙，唔喺校務處。\n去禮堂。總掣喺禮堂。」\n\n（獲得：內閘鎖匙 ——大閘外閘，仲要去禮堂開總掣。）' },
   blackboard:{ title:'黑板 — 走廊', body:'你由儲物櫃出返嚟，行過走廊嗰塊黑板。上面多咗一行字，一筆一劃，粉筆灰仲未跌晒：\n\n「唔好俾佢睇到你塊面。」\n\n字下面，畫咗一個細細嘅升降機掣，隔籬寫住：「後台嗰部，通電喇。」\n\n—— 係佢寫嘅。佢唔係追你，佢係推你入櫃，匿埋佢。' },
+  photo1972:{ title:'1972 班相 — 檔案室', body:'相框入面，係 1972 年 · 三甲班。\n\n相下面塊名牌寫住：全班 40 人。\n你逐個數：41 個企位。\n\n其中一個位——吉咗。冇人企喺度，但企位之間留咗一個人嘅空位。\n\n相入面每個人個名，都俾人用黑墨塗晒。年份以外，乜都查唔到。\n\n相框背面，有人用鉛筆寫住：「三甲班 · 1972」。' },
+  photo1985:{ title:'1985 班相 — 檔案室', body:'1985 年 · 四乙班。\n\n名牌：全班 40 人。相入面：41 個企位。\n\n又係咁。又有一個位吉咗——今次喺第二排中間。\n\n隔籬嗰個人，塊面俾人刮花咗一半，剩返半邊。\n\n名全部塗黑。年份以外，乜都查唔到。\n\n1972 到 1985——十三年。' },
+  photo1999:{ title:'1999 班相 — 檔案室', body:'1999 年 · 四甲班。\n\n呢張你識——禮堂嗰張嘅舊副本。名牌：全班 40 人。企位：41 個。\n\n其中一個位吉咗。前排一個女仔，成塊面俾人刮花咗。\n\n1985 到 1999——十四年。\n\n檔案室入面，1999 之後就冇再影過班相。或者，冇人再敢影。\n\n1999 唔係第一次。阿琳……都唔係第一個。' },
+  popotape:{ title:'錄音帶 — 陳婆婆（校工）', body:'「沙……沙……」錄音機轉咗一陣，一把好老嘅女人聲傳出嚟：\n\n「……我係陳婆婆。1999 年，我已經喺呢間學校做校工。\n嗰年影完班相，我第一個發現：相入面多咗個人。\n\n呢間學校有條規則，我講一次，你聽住：\n佢要攞走邊個，先要睇清楚邊個個樣。\n睇唔清樣嘅人，佢攞唔走。\n\n上一任守門人，俾佢睇清咗一半樣——\n而家半個人，仲卡喺地庫嗰幅相入面。\n佢唔會追你，佢只係企喺度。\n但係，唔好掂佢。掂到佢，你部電話會即刻冇電。\n\n守門人唔係捉你，係擋住佢，等佢睇唔清你。\n記住，唔好俾佢睇到你塊面。」\n\n「啪。」帶播完咗。' },
+  pumpnote:{ title:'泵房守則 — 黐喺牆上面', body:'「泵房守則：\n開水掣有次序——先開主水掣，等水壓上返嚟，\n先開排水掣。調轉嚟，排水掣會卡住，啲水會倒灌。\n\n檔案室門口浸住水，唔排走，入唔到去。\n下面冇電，唔好指望抽水機會自己識郁。 — 校工」\n\n守則下面，俾人用鉛筆加咗一句，字跡好舊：\n「水退咗，先好入檔案室。入面啲相，唔好望太耐。」' },
+  blackboard3:{ title:'B101 黑板 — 寫滿同一個名', body:'成塊黑板，寫滿同一個名。\n幾百次，密密麻麻，由上寫到下，由左寫到右。\n\n你想睇清楚係邊個名——\n但每當你望實其中一行，啲粉筆字就化開，\n好似墨水滴落水咁，散開，唔見咗。\n\n你唔知係邊個。或者，唔應該知。\n\n黑板下面，仲有一行細字，寫得好用力：\n「唔好再寫喇。寫得多，佢就記得你。」' },
+  irondoor:{ title:'鎖死鐵門 — 地庫東邊盡頭', body:'一道生鏽鐵門，嵌喺地庫盡頭幅牆入面。\n鎖頭生晒鏽，門罅塞住咗，唔係今晚開得嘅。\n\n你將耳仔貼近門——\n入面有人喺度敲門。三下，停一停，再三下。\n\n唔急，好有耐性。好似……等緊人開門。\n\n你退後一步。呢道門，今晚唔開。' },
 };
 /* Dynamic readables — rendered from the current RUN, so their contents
    (the photo's date, Lam's phone password) always match the codes the
@@ -1045,11 +1077,13 @@ function sndBell(){ blip(587,1.1,'sine',0.10); setTimeout(()=>blip(440,1.5,'sine
 const CHAPTER_CARDS = {
   1:{ title:'第一章 · 完 — 醒來', body:'你將水箱後面嗰枚班長章放入袋。\n章後面刻住一個名：琳。\n\n行出洗手間嗰陣，你瞄到走廊黑板上面，\n唔知幾時多咗一行字，一筆一劃：\n\n「個章，唔好離身。」\n\n—— 第一章完 ——\n校鐘響起，時間又行前咗一格。\n（第二章：禮堂 — 飯堂嗰邊，好似仲有其他人……）' },
   2:{ title:'第二章 · 完 — 禮堂', body:'黑板上面嗰行字仲未乾：\n「唔好俾佢睇到你塊面。」\n\n原來成晚追住你嗰個，唔係想捉你——\n佢係推你入櫃，匿埋「佢」。\n\n禮堂後台升降機「叮」一聲，通電喇——\n以後唔使再兜路。\n\n—— 第二章完 ——\n校鐘響起，時間又行前咗一格。\n（第三章：地庫 — 下面，黑過上面好多。）' },
+  3:{ title:'第三章 · 完 — 地庫', body:'黑板上面嗰個名，仲喺度化開。\n\n你行出 B101 嗰陣，留意到倉庫角落嗰部貨𨋢——\n「叮」一聲，上面盞燈着咗。\n以後落嚟地庫，唔使再行樓梯。\n\n—— 第三章完 ——\n校鐘響起，時間又行前咗一格。\n（第四章：3/F — 封鎖層，上面有啲嘢，等咗好耐。）' },
 };
 function completeChapter(n){
   prog.chapter = n+1;
   if(n===1) prog.ch1Done = true;
   if(n===2){ prog.ch2Done = true; prog.liftOpen = true; }
+  if(n===3){ prog.ch3Done = true; prog.freightOpen = true; }
   clockMin += 60;
   sndBell(); saveGame();
   const card = CHAPTER_CARDS[n];
@@ -1062,7 +1096,7 @@ let inv, prog;
 function freshInv(){ return { torch:false, screwdriver:false, spareKey:false,
   brassKey:false, gateKey:false, badge:false, scoreA:false, scoreB:false,
   inhaler:false, keycard:false, fuse:false,
-  musicKey:false, oldPhone:false, walkie:false, innerKey:false, masterKey:false,
+  musicKey:false, oldPhone:false, walkie:false, innerKey:false, masterKey:false, tape:false,
   books:[], batteries:0, crackers:0, musicBox:false }; }
 function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:false,
   booksShelved:0, cabinetOpened:false, pianoSolved:false, badgeGot:false,
@@ -1073,7 +1107,12 @@ function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:
   musicUnlocked:false, chapter:1, sightingDone:false, phoneGot:false, ch1Done:false,
   powerBoxDone:false, heCh2Done:false, mannequinsCounted:false, mannequinTurned:false,
   chartRead:false, masterKeyGot:false, hallBlackout:false, escortDone:false,
-  blackboardShown:false, ch2Done:false, liftOpen:false, cctvMet:false }; }
+  blackboardShown:false, ch2Done:false, liftOpen:false, cctvMet:false,
+  pumpMain:false, pumpDrain:false, pumpSolved:false, archiveUnlocked:false,
+  photo1972:false, photo1985:false, photo1999:false, photosDone:false,
+  tapePlayed:false, kitSeen:false, kitDrained:false, cranked:false,
+  blackboardRead:false, freightOpen:false, ironDoorMet:false, ironDoorHeard:false,
+  b1Entered:false, ch3Done:false }; }
 inv = freshInv(); prog = freshProg();
 function getObjective(){
   if(state.ending) return '完';
@@ -1103,8 +1142,19 @@ function getObjective(){
   if(!prog.masterKeyGot) return '目標：禮堂 — 第 4 排中間嗰塊鬆地板';
   if(!prog.escortDone) return '目標：匿埋！去最近嘅儲物櫃';
   if(!prog.ch2Done) return '目標：出返嚟，睇下黑板寫咗咩';
+  // ---- Chapter 3: 地庫 (steps 13–18) ----
+  if(!prog.b1Entered) return '目標：落去地庫 B1 — G/F 西邊樓梯（下面黑過上面好多）';
+  if(!prog.pumpSolved) return prog.pumpMain
+    ? '目標：泵房 — 開排水掣，排走檔案室門口積水'
+    : '目標：泵房 — 睇泵房守則，開主水掣';
+  if(!prog.photosDone) return '目標：檔案室 — 睇齊三張舊相（1972／1985／1999）';
+  if(!prog.tapePlayed) return inv.tape
+    ? '目標：舊飯堂廚房 — 用錄音機播陳婆婆錄音帶'
+    : '目標：檔案室 — 執起陳婆婆錄音帶';
+  if(!prog.kitSeen && !prog.kitDrained) return '目標：地庫走廊 — 嗰邊企住一個人影……行近啲睇下';
+  if(!prog.blackboardRead) return '目標：B101 舊課室 — 睇黑板';
   if(prog.chapter>=5 && inv.badge && !prog.badgeHung) return '目標：禮堂 — 將班長章掛返上班相';
-  return '目標：第三章 — 地庫（製作中）';
+  return '目標：第四章 — 3/F（製作中）';
 }
 /* How many main-chain steps are done — she speeds up per step.
    Extended Cut chain: desk · library · 阿聰 · bottles · piano ·
@@ -1168,7 +1218,15 @@ function snapshot(){
       chartRead:prog.chartRead, masterKeyGot:prog.masterKeyGot,
       hallBlackout:prog.hallBlackout, escortDone:prog.escortDone,
       blackboardShown:prog.blackboardShown, ch2Done:prog.ch2Done,
-      liftOpen:prog.liftOpen, cctvMet:prog.cctvMet },
+      liftOpen:prog.liftOpen, cctvMet:prog.cctvMet,
+      pumpMain:prog.pumpMain, pumpDrain:prog.pumpDrain, pumpSolved:prog.pumpSolved,
+      archiveUnlocked:prog.archiveUnlocked,
+      photo1972:prog.photo1972, photo1985:prog.photo1985, photo1999:prog.photo1999,
+      photosDone:prog.photosDone, tapePlayed:prog.tapePlayed,
+      kitSeen:prog.kitSeen, kitDrained:prog.kitDrained, cranked:prog.cranked,
+      blackboardRead:prog.blackboardRead, freightOpen:prog.freightOpen,
+      ironDoorMet:prog.ironDoorMet, ironDoorHeard:prog.ironDoorHeard,
+      b1Entered:prog.b1Entered, ch3Done:prog.ch3Done },
     clockMin,
     taken:PICKUPS.filter(p=>p.taken).map(p=>p.id),
     dormant:PICKUPS.filter(p=>p.dormant).map(p=>p.id),
@@ -1348,7 +1406,7 @@ addEventListener('keydown', e=>{
   if(e.key.toLowerCase()==='p' && state.mode==='playing') togglePause();
   if(e.key.toLowerCase()==='e' || e.key==='Enter'){
     if(state.mode==='note') closeNote();
-    else interactQueued = true;
+    else if(!crankActive()) interactQueued = true; // cranking: E is a hold, not an interact
   }
   if(e.key==='Escape' && state.mode==='note') closeNote();
 });
@@ -1359,6 +1417,7 @@ addEventListener('keyup', e=>{
 /* touch: joystick + buttons */
 const joy = { active:false, id:null, dx:0, dy:0 };
 let touchRun = false;
+let touchEHold = false; // touch E button held (hand-crank)
 let TOUCH_MODE = false;
 function setupTouch(){
   const base=document.getElementById('joyBase'), knob=document.getElementById('joyKnob');
@@ -1402,8 +1461,10 @@ function setupTouch(){
   const btnE=document.getElementById('btnE');
   btnE.addEventListener('touchstart', e=>{ e.preventDefault();
     if(sosActive){ sosDown(); return; }
-    if(state.mode==='note') closeNote(); else interactQueued=true; }, {passive:false});
-  btnE.addEventListener('touchend', e=>{ if(sosActive) sosUp(); }, {passive:false});
+    if(state.mode==='note') closeNote();
+    else if(crankActive()){ touchEHold=true; }
+    else interactQueued=true; }, {passive:false});
+  btnE.addEventListener('touchend', e=>{ touchEHold=false; if(sosActive) sosUp(); }, {passive:false});
   const btnCracker=document.getElementById('btnCracker');
   btnCracker.addEventListener('touchstart', e=>{ e.preventDefault(); throwCracker(); }, {passive:false});
   const btnBox=document.getElementById('btnBox');
@@ -1541,10 +1602,25 @@ function objectiveTarget(){
   if(!prog.chartRead) return { f:0, x:27, y:19 };               // 後台企位表
   if(!prog.masterKeyGot) return { f:0, x:30, y:17 };            // 鬆地板
   if(!prog.escortDone) return { f:0, x:28, y:8 };               // 最近儲物櫃
-  if(!prog.ch2Done && player.hidden && player.hiddenLocker)
+  if(player.hidden && player.hiddenLocker)
     return { f:player.hiddenLocker.f, x:player.hiddenLocker.x, y:player.hiddenLocker.y }; // 你匿緊嗰個櫃 — 出返嚟先
+  // ---- Chapter 3: 地庫 (steps 13–18) ----
+  if(!prog.b1Entered) return { f:0, x:2, y:10 };                // B1 樓梯（G/F 西邊）
+  if(!prog.pumpSolved) return prog.pumpMain ? { f:3, x:35, y:18 } : { f:3, x:30, y:15 }; // 排水掣 / 主水掣
+  if(!prog.photosDone){
+    if(!prog.photo1972) return { f:3, x:18, y:1 };              // 1972 班相
+    if(!prog.photo1985) return { f:3, x:19, y:1 };              // 1985 班相
+    return { f:3, x:20, y:1 };                                  // 1999 班相
+  }
+  if(!prog.tapePlayed){
+    if(!inv.tape){ const tp=PICKUPS.find(p=>p.id==='tape');
+      if(tp && !tp.taken) return { f:tp.f, x:tp.x, y:tp.y }; }   // 陳婆婆錄音帶
+    return { f:3, x:23, y:14 };                                 // 舊錄音機
+  }
+  if(!prog.kitSeen && !prog.kitDrained) return { f:3, x:28, y:10 }; // 走廊人影
+  if(!prog.blackboardRead) return { f:3, x:31, y:1 };           // B101 黑板
   if(prog.chapter>=5 && inv.badge && !prog.badgeHung) return { f:0, x:33, y:20 }; // 將班長章掛返上班相
-  return { f:0, x:7, y:21 };                                    // 大閘方向（第三章）
+  return { f:0, x:20, y:13 };                                   // 禮堂後台升降機（第四章）
 }
 function openMap(){
   if(state.mode!=='playing' || state.mapOpen) return;
@@ -1665,6 +1741,7 @@ function resetWorld(){
   ghost.distractT=0; ghost.distractTarget=null; ghost.lingerT=0;
   thrownCrackers.length=0; musicBoxEnt=null; bangFlash=null;
   HE.active=false; HE.cooldown=25; HE.t=0; heDrainActive=false;
+  crankT=0; crankToasted=false; KIT.active=false;
   paActive=false; paCountdown=-1; paIdx=0; paShown=0;
   document.getElementById('paOverlay').classList.add('hidden');
   lastRoom=null; currentPrompt=null;
@@ -2193,6 +2270,16 @@ function propInteractable(p){
     case 'portrait': return {kind:'portrait', label:'舊校長肖像畫'};
     case 'chart': return {kind:'chart', label: prog.chartRead?'後台企位表（已睇）':'睇後台企位表'};
     case 'cctv': return {kind:'cctv', label: prog.cardGot?'保安室 CCTV（阿聰睇緊）':'保安室 CCTV'};
+    case 'valveMain': return {kind:'valveMain', label: prog.pumpMain?'主水掣（已開）':'開主水掣'};
+    case 'valveDrain': return {kind:'valveDrain', label: prog.pumpDrain?'排水掣（已開）':'開排水掣'};
+    case 'pumpnote': return {kind:'pumpnote', label:'睇泵房守則'};
+    case 'photo1972': return {kind:'photo1972', label: prog.photo1972?'1972 班相（已睇）':'睇 1972 年班相'};
+    case 'photo1985': return {kind:'photo1985', label: prog.photo1985?'1985 班相（已睇）':'睇 1985 年班相'};
+    case 'photo1999': return {kind:'photo1999', label: prog.photo1999?'1999 班相（已睇）':'睇 1999 年班相'};
+    case 'tapeplayer': return {kind:'tapeplayer', label: prog.tapePlayed?'舊錄音機（播完）':(inv.tape?'播陳婆婆錄音帶':'舊錄音機（冇帶）')};
+    case 'blackboard': return {kind:'blackboard', label: prog.blackboardRead?'黑板（寫滿字）':'睇黑板'};
+    case 'irondoor': return {kind:'irondoor', label:'鎖死鐵門'};
+    case 'freightlift': return {kind:'freightlift', label: prog.freightOpen?'搭地庫貨𨋢':'地庫貨𨋢（冇電）'};
     case 'photo': return {kind:'photo', label: prog.chapter<5?'1999 班相（冚住紅布）':((inv.badge&&!prog.badgeHung)?'將班長章掛返上去':'睇 1999 班相')};
     case 'memorial': return {kind:'memorial', label:'睇紀念角'};
     case 'cistern': return {kind:'cistern', label:'擰開水箱蓋'};
@@ -2238,6 +2325,8 @@ function pickupItem(p){
       showToast('地板下面……一條舊鎖匙，上面刻住「總掣」。外閘總掣鎖匙',3200);
       startHallBlackout();
       break;
+    case 'tape': inv.tape=true;
+      showToast('獲得：陳婆婆錄音帶 📼 — 舊飯堂廚房嗰部錄音機，應該播到',3200); break;
   }
   if(p.kind!=='note') sndPickup();
   saveGame();
@@ -2387,6 +2476,60 @@ function doInteract(){
       if(!prog.cardGot){ sndRattle(); showToast('保安室 CCTV——個 mon 黑晒，冇人睇住。',2600); }
       else { prog.cctvMet=true; saveGame(); showNote(NOTES.cctv); }
       break;
+    case 'valveMain':
+      if(prog.pumpMain) showToast('主水掣已經開咗——水管入面隆隆聲，水壓上緊');
+      else { prog.pumpMain=true; sndUnlock(); saveGame();
+        showToast('主水掣開咗——水管入面傳嚟隆隆聲，水壓慢慢上返嚟……',3000); }
+      break;
+    case 'valveDrain':
+      if(prog.pumpDrain) showToast('排水掣已經開咗——水退緊');
+      else if(!prog.pumpMain){ sndRattle();
+        showToast('排水掣卡住咗——水壓唔夠，開唔到。（泵房守則話：先開主水掣）',3200); }
+      else {
+        prog.pumpDrain=true; prog.pumpSolved=true; prog.archiveUnlocked=true;
+        MAPS[3][8*MW+19]=T.DOOR; // the archive door is walkable once the water drains
+        sndUnlock(); saveGame();
+        showToast('排水掣開咗——檔案室門口啲積水，慢慢退走……入得去喇。',3400);
+      }
+      break;
+    case 'pumpnote': readNote('pumpnote'); break;
+    case 'photo1972': case 'photo1985': case 'photo1999': {
+      const key = it.kind;
+      prog[key]=true;
+      saveGame();
+      readNote(key, ()=>{
+        if(prog.photo1972 && prog.photo1985 && prog.photo1999 && !prog.photosDone){
+          prog.photosDone=true; saveGame();
+          showToast('三張相都睇齊喇——1972、1985、1999。每隔十幾年，就少一個人。1999，唔係第一次。',3800);
+        }
+      });
+      break;
+    }
+    case 'tapeplayer':
+      if(prog.tapePlayed) showToast('舊錄音機——帶已經播完咗');
+      else if(!inv.tape){ sndRattle(); showToast('舊錄音機——入面冇帶。',2600); }
+      else { prog.tapePlayed=true; saveGame(); showNote(NOTES.popotape); }
+      break;
+    case 'blackboard':
+      if(prog.blackboardRead) showToast('黑板——啲字仲喺度化開……');
+      else { prog.blackboardRead=true; saveGame();
+        showNote(NOTES.blackboard3, ()=>completeChapter(3)); }
+      break;
+    case 'irondoor':
+      prog.ironDoorMet=true; saveGame();
+      showNote(NOTES.irondoor);
+      break;
+    case 'freightlift':
+      if(!prog.freightOpen){ sndRattle();
+        showToast('貨𨋢——冇電，閘鎖死咗。（第三章完成後通電）',2800); }
+      else {
+        // B1 <-> 1/F (the game's classroom floor — there is no 2/F map).
+        if(player.f===3){ player.f=1; player.x=21.5*TILE; player.y=16.5*TILE; }
+        else { player.f=3; player.x=11.5*TILE; player.y=16.5*TILE; }
+        lastRoom=null; sndUnlock(); saveGame();
+        showToast(player.f===1?'貨𨋢「叮」一聲，上到 1/F……':'貨𨋢「叮」一聲，落返地庫……',2600);
+      }
+      break;
     case 'floodlight':
       if(!prog.floodPowered){ sndRattle(); showToast('泛光燈冇電——要去電機房拉返個電閘'); }
       else if(!state.finale) showToast('泛光燈著咗又熄返。而家開嚟做咩……等真係走投無路嗰陣先用啦');
@@ -2432,7 +2575,7 @@ function tryUnlockDoor(door){
       showToast('咔嚓 — '+door.label+'開咗 🔓', 2600);
     } else {
       sndRattle();
-      showToast(door.label+'鎖住 — 電子鎖嚟嘅，要先去實驗枱排好試劑瓶');
+      showToast(door.lockedMsg || (door.label+'鎖住 — 電子鎖嚟嘅，要先去實驗枱排好試劑瓶'));
     }
     return;
   }
@@ -3217,6 +3360,13 @@ function drawFloorBase(sx,sy,x,y,room){
     if(h>0.86){ ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.moveTo(sx+6,sy+8); ctx.lineTo(sx+18,sy+22); ctx.lineTo(sx+14,sy+38); ctx.stroke(); }
     return;
   }
+  if(zh==='地庫走廊' || zh==='檔案室' || zh==='B101 舊課室' || zh==='地庫倉庫' || zh==='舊飯堂廚房' || zh==='泵房'){ // B1: damp concrete, water stains
+    ctx.fillStyle='#232528'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+    if(h<0.3){ ctx.fillStyle='rgba(120,60,50,.12)'; ctx.beginPath(); ctx.ellipse(sx+10+h*56, sy+12+h*48, 9+h*6, 5+h*3, 0, 0, 7); ctx.fill(); }
+    if(h>0.85){ ctx.fillStyle='rgba(150,180,200,.10)'; ctx.beginPath(); ctx.ellipse(sx+12, sy+30, 10, 4, 0, 0, 7); ctx.fill(); }
+    return;
+  }
   // 音樂室 + fallback: plain dark boards
   ctx.fillStyle = ((x+y)%2===0)?'#2d2f38':'#2a2c34'; ctx.fillRect(sx,sy,TILE,TILE);
   ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
@@ -3461,6 +3611,66 @@ function drawProp(sx,sy,x,y,room){
     } else {
       ctx.fillStyle='#14161f'; ctx.fillRect(sx+9,sy+19,10,7); ctx.fillRect(sx+21,sy+19,10,7); ctx.fillRect(sx+33,sy+19,8,7); // dead monitors
     }
+  } else if(kind==='valveMain' || kind==='valveDrain'){ // pump valves: pipes + wheel, green when open
+    const open = kind==='valveMain' ? prog.pumpMain : prog.pumpDrain;
+    ctx.fillStyle='#3a3f4d'; ctx.fillRect(sx+4,sy+18,TILE-8,12); // pump body
+    ctx.fillStyle='#59617a'; ctx.fillRect(sx+4,sy+18,TILE-8,3);
+    ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+20,sy+6,8,14); // riser pipe
+    ctx.strokeStyle='#c8ccd8'; ctx.lineWidth=3; // valve wheel
+    ctx.beginPath(); ctx.arc(sx+24,sy+10,8,0,7); ctx.stroke(); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(sx+16,sy+10); ctx.lineTo(sx+32,sy+10); ctx.moveTo(sx+24,sy+2); ctx.lineTo(sx+24,sy+18); ctx.stroke();
+    ctx.fillStyle= open?'#3ddc5a':'#e83a3a'; ctx.beginPath(); ctx.arc(sx+24,sy+34,4,0,7); ctx.fill(); // open/closed lamp
+    ctx.fillStyle='#d8b84a'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(kind==='valveMain'?'主水掣':'排水掣', sx+24, sy+44);
+  } else if(kind==='pumpnote'){ // pump-room rules, pinned paper
+    ctx.fillStyle='#4a3820'; ctx.fillRect(sx+6,sy+6,TILE-12,36);
+    ctx.fillStyle='#ddd2ae'; ctx.fillRect(sx+10,sy+10,TILE-20,28);
+    ctx.fillStyle='rgba(60,50,30,.7)'; ctx.fillRect(sx+14,sy+14,20,2); ctx.fillRect(sx+14,sy+19,16,2); ctx.fillRect(sx+14,sy+24,18,2); ctx.fillRect(sx+14,sy+29,12,2);
+    ctx.fillStyle='#a33327'; ctx.fillRect(sx+14,sy+33,8,2);
+  } else if(kind==='photo1972' || kind==='photo1985' || kind==='photo1999'){ // archive class photos: 41 places, one empty
+    const yr = kind==='photo1972'?'1972':(kind==='photo1985'?'1985':'1999');
+    ctx.fillStyle='#4a3820'; ctx.fillRect(sx+2,sy+4,TILE-4,38);
+    ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+6,sy+8,TILE-12,30);
+    ctx.fillStyle='#5a5142';
+    for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+18,3,0,7); ctx.fill(); }
+    for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+28,3,0,7); ctx.fill(); }
+    ctx.fillStyle='#cfc8ae'; ctx.beginPath(); ctx.arc(sx+37,sy+28,3,0,7); ctx.fill(); // the empty place — a gap, not a face
+    ctx.strokeStyle='#8a744a'; ctx.strokeRect(sx+33.5,sy+24.5,7,7);
+    if(kind==='photo1999'){ ctx.fillStyle='#8a2f35'; ctx.fillRect(sx+13,sy+15,6,6); } // one face scratched out
+    ctx.fillStyle='#d8b84a'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(yr, sx+24, sy+44);
+  } else if(kind==='tapeplayer'){ // old cassette player on the kitchen counter
+    ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+4,sy+14,TILE-8,22);
+    ctx.fillStyle='#454b5c'; ctx.fillRect(sx+8,sy+18,TILE-16,14);
+    ctx.fillStyle='#0c0c12'; ctx.beginPath(); ctx.arc(sx+17,sy+25,4,0,7); ctx.arc(sx+31,sy+25,4,0,7); ctx.fill(); // reels
+    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+15,sy+23,4,4); ctx.fillRect(sx+29,sy+23,4,4);
+    ctx.fillStyle= prog.tapePlayed?'#3ddc5a':'#e83a3a'; ctx.fillRect(sx+38,sy+16,4,4); // play lamp
+    ctx.fillStyle='#d8b84a'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('錄音機', sx+24, sy+44);
+  } else if(kind==='blackboard'){ // B101 blackboard: one name, hundreds of times, blurring
+    ctx.fillStyle='#1d2b1d'; ctx.fillRect(sx+2,sy+4,TILE-4,38);
+    ctx.strokeStyle='rgba(232,228,210,.5)';
+    for(let r=0;r<5;r++) for(let c=0;c<4;c++){
+      const jx=Math.sin(x*13+r*7+c*3)*2, jy=Math.cos(y*11+r*5+c*2)*1.5;
+      ctx.beginPath(); ctx.moveTo(sx+8+c*9+jx, sy+10+r*6+jy); ctx.lineTo(sx+14+c*9+jx, sy+10+r*6+jy); ctx.stroke();
+    }
+    ctx.fillStyle='rgba(232,228,210,.25)'; ctx.fillRect(sx+8,sy+34,32,2); // the blurred line at the bottom
+  } else if(kind==='irondoor'){ // the locked iron door — rust, chains, never opens
+    ctx.fillStyle='#2b2b30'; ctx.fillRect(sx+6,sy+2,TILE-12,TILE-2);
+    ctx.fillStyle='#3a3a40'; ctx.fillRect(sx+10,sy+6,TILE-20,TILE-12);
+    ctx.fillStyle='rgba(158,92,40,.35)'; ctx.fillRect(sx+10,sy+6,TILE-20,4); ctx.fillRect(sx+10,sy+30,TILE-20,3); // rust bands
+    ctx.strokeStyle='#9aa0b5'; ctx.lineWidth=2; // diagonal chain
+    ctx.beginPath(); ctx.moveTo(sx+8,sy+12); ctx.lineTo(sx+40,sy+34); ctx.stroke(); ctx.lineWidth=1;
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+20,sy+20,9,11); // padlock
+    ctx.fillStyle='#8a6f1f'; ctx.fillRect(sx+23,sy+24,3,4);
+  } else if(kind==='freightlift'){ // freight lift: cage doors + call button
+    ctx.fillStyle='#3a3f4d'; ctx.fillRect(sx+3,sy+2,TILE-6,TILE-2);
+    ctx.fillStyle='#59617a'; ctx.fillRect(sx+6,sy+5,TILE-12,TILE-10);
+    ctx.strokeStyle='#22262c';
+    for(let i=0;i<3;i++){ ctx.beginPath(); ctx.moveTo(sx+12+i*10,sy+5); ctx.lineTo(sx+12+i*10,sy+TILE-5); ctx.stroke(); }
+    ctx.fillStyle= prog.freightOpen?'#3ddc5a':'#e83a3a'; ctx.fillRect(sx+38,sy+8,5,5); // power lamp
+    ctx.fillStyle='#d8b84a'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('貨𨋢', sx+24, sy+44);
   } else if(kind==='lever'){ // floodlight knife switch on the wall
     ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+12,sy+6,TILE-24,TILE-10);
     ctx.fillStyle='#565d75'; ctx.fillRect(sx+16,sy+10,TILE-32,12);
@@ -3855,6 +4065,11 @@ function render(){
       ctx.fillStyle='#a33327'; ctx.fillRect(sx-7,cy-5,14,10); // red paper packet
       ctx.fillStyle='#d8b84a'; ctx.fillRect(sx-7,cy-1,14,2);  // gold band
       ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx-1,cy-9,2,4);   // fuse string
+    } else if(p.kind==='tape'){
+      ctx.fillStyle='#1d1d26'; ctx.fillRect(sx-9,cy-6,18,12); // cassette shell
+      ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx-6,cy-3,12,6);
+      ctx.fillStyle='#a33327'; ctx.fillRect(sx-6,cy-3,12,2);
+      ctx.fillStyle='#222'; ctx.beginPath(); ctx.arc(sx-3,cy,2,0,7); ctx.arc(sx+3,cy,2,0,7); ctx.fill();
     } else if(p.kind==='masterkey'){
       ctx.fillStyle='#d8a84a'; ctx.beginPath(); ctx.arc(sx-3,cy-2,4,0,7); ctx.fill();
       ctx.fillRect(sx,cy-3,10,3); ctx.fillRect(sx+7,cy,3,4); // old brass master key
@@ -3909,6 +4124,7 @@ function render(){
   drawMannequins();
   if(ghost.f===player.f && ghost.mode!=='gone') drawGhost();
   drawHe();
+  drawKit();
   drawPlayer();
   /* ---- darkness mask ---- */
   dctx.globalCompositeOperation='source-over';
@@ -3956,6 +4172,27 @@ function render(){
     cut((20+0.5)*TILE-camX, (10+0.5)*TILE-camY, 150, 0.4);
   }
   ctx.drawImage(darkCanvas,0,0);
+  // hand-crank progress (Chapter 3): hold E to wind the phone back to life
+  if(crankActive()){
+    const bw=180, bx=(VW-bw)/2, by=VH-64;
+    ctx.fillStyle='rgba(4,6,16,.72)'; ctx.fillRect(bx-8,by-8,bw+16,34);
+    ctx.strokeStyle='#565d85'; ctx.strokeRect(bx-8.5,by-8.5,bw+16,34);
+    ctx.fillStyle='#e8c832'; ctx.font='bold 11px monospace'; ctx.textAlign='center';
+    ctx.fillText('手搖充電…㩒住 E', VW/2, by+2);
+    ctx.fillStyle='#2c2f38'; ctx.fillRect(bx,by+8,bw,8);
+    ctx.fillStyle='#3ddc5a'; ctx.fillRect(bx,by+8,bw*Math.min(1,crankT/10),8);
+  }
+  // B1 emergency lights bleed red into the dark
+  if(player.f===3){
+    for(const L of LIGHTS){
+      if(L.f!==3||L.type!=='red') continue;
+      const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY;
+      const rg=ctx.createRadialGradient(sx,sy,0,sx,sy,L.r);
+      rg.addColorStop(0,'rgba(255,40,50,0.10)');
+      rg.addColorStop(1,'rgba(255,40,50,0)');
+      ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(sx,sy,L.r,0,7); ctx.fill();
+    }
+  }
   // warm torch tint over the lit area (the light feels like a phone torch)
   const wg=ctx.createRadialGradient(px,py,0,px,py,lr);
   wg.addColorStop(0,'rgba(255,186,92,0.13)');
@@ -3973,7 +4210,16 @@ function render(){
   ctx.globalAlpha=1;
   // EXIT sign glow dots (drawn over darkness so they read as light sources)
   for(const L of LIGHTS){
-    if(L.f!==player.f||L.type!=='exit') continue;
+    if(L.f!==player.f||(L.type!=='exit'&&L.type!=='red')) continue;
+    if(L.type==='red'){ // B1 emergency lamp: small red beacon, pulsing
+      const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY-14;
+      if(sx<-30||sy<-30||sx>VW+30||sy>VH+30) continue;
+      const pulse=0.6+0.4*Math.sin(state.time*2.4+L.x);
+      ctx.fillStyle='rgba(255,59,70,'+(0.25+0.45*pulse)+')';
+      ctx.beginPath(); ctx.arc(sx,sy,7+2*pulse,0,7); ctx.fill();
+      ctx.fillStyle='#ff3b46'; ctx.beginPath(); ctx.arc(sx,sy,3,0,7); ctx.fill();
+      continue;
+    }
     if(state.finale && !(L.f===0&&L.y===20)) continue;
     const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY-14;
     if(sx<-30||sy<-30||sx>VW+30||sy>VH+30) continue;
@@ -4078,6 +4324,7 @@ function drawInventory(){
   if(inv.innerKey) slots.push({k:'key',c:'#9fb8c8',label:'內閘鎖匙'});
   if(inv.masterKey) slots.push({k:'key',c:'#d8a84a',label:'總掣鎖匙'});
   if(inv.walkie) slots.push({k:'phone',label:'對講機'});
+  if(inv.tape) slots.push({k:'tape',label:'錄音帶'});
   if(inv.crackers>0) slots.push({k:'cracker',label:'爆竹×'+inv.crackers});
   if(inv.musicBox) slots.push({k:'musicbox',label:'音樂盒'});
   if(inv.batteries>0) slots.push({k:'battery',label:'電池×'+inv.batteries});
@@ -4100,6 +4347,7 @@ function drawInventory(){
     else if(s.k==='battery'){ ctx.fillStyle='#2fbf4a'; ctx.fillRect(cx-7,cy-5,14,10); ctx.fillStyle='#d8ffd8'; ctx.fillRect(cx-2,cy-8,4,3); }
     else if(s.k==='cracker'){ ctx.fillStyle='#a33327'; ctx.fillRect(cx-7,cy-5,14,10); ctx.fillStyle='#d8b84a'; ctx.fillRect(cx-7,cy-1,14,2); ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-1,cy-9,2,4); }
     else if(s.k==='musicbox'){ ctx.fillStyle='#5a3b7a'; ctx.fillRect(cx-8,cy-4,16,10); ctx.fillStyle='#d8b84a'; ctx.fillRect(cx-8,cy-4,16,3); ctx.fillStyle='#c8ccd8'; ctx.beginPath(); ctx.arc(cx+4,cy-7,2.4,0,7); ctx.fill(); }
+    else if(s.k==='tape'){ ctx.fillStyle='#1d1d26'; ctx.fillRect(cx-8,cy-5,16,10); ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-5,cy-2,10,5); ctx.fillStyle='#a33327'; ctx.fillRect(cx-5,cy-2,10,2); }
     ctx.fillStyle='#c9cede'; ctx.textAlign='center';
     ctx.fillText(s.label, cx, y+33);
   };
@@ -4211,6 +4459,86 @@ function updateCh2(dt){
      && !player.hidden && state.mode==='playing' && !paActive) showBlackboard();
 }
 
+
+/* ---------------- Chapter 3: 地庫 systems ----------------
+   The basement has no power — emergency red lights only, torch
+   halved (foundation). Lam never comes down here (GHOST_BANNED);
+   the basement's own hazard is the man half in a photo: the 1985
+   gatekeeper. He never chases. Touch him and your phone dies on
+   the spot; in normal mode you crank it back by HOLDING E for 10s
+   (+10%). In HARD there is no crank — a spare battery is the only
+   way back (see the auto-swap guard in update()). The locked iron
+   door at the east end only ever knocks: it is Part II's door. */
+const KIT = { active:false, f:3, x:28.5*TILE, y:10.5*TILE };
+let crankT = 0, crankToasted = false;
+function crankActive(){
+  return gameMode!=='hard' && prog.kitDrained && !prog.cranked
+    && battery<10 && state.mode==='playing' && !state.paused
+    && !state.mapOpen && !player.hidden && !paActive && !sosActive;
+}
+function updateCh3(dt){
+  // Step 13: first step onto B1.
+  if(player.f===3 && !prog.b1Entered){
+    prog.b1Entered=true; saveGame();
+    showToast('落到地庫——呢度黑過上面好多，電筒得返一半光。緊急燈紅光，一閃一閃。',3600);
+  }
+  // The iron door knocks as you approach it (foreshadow only).
+  if(player.f===3 && !prog.ironDoorHeard){
+    const d=Math.hypot(player.x-38.5*TILE, player.y-11.5*TILE)/TILE;
+    if(d<2.5){
+      prog.ironDoorHeard=true; saveGame();
+      blip(90,0.12,'square',0.06);
+      setTimeout(()=>blip(90,0.12,'square',0.06),420);
+      setTimeout(()=>blip(90,0.12,'square',0.06),840);
+      showToast('東邊盡頭……有道生鏽鐵門。入面，好似有人喺度敲門——三下，停一停，再三下。',3800);
+    }
+  }
+  // Step 17: he appears in the corridor once the tape has played.
+  KIT.active = prog.tapePlayed && !prog.kitDrained;
+  if(KIT.active && player.f===3 && !player.hidden){
+    const d=Math.hypot(KIT.x-player.x, KIT.y-player.y);
+    if(!prog.kitSeen && d < 4.5*TILE){
+      prog.kitSeen=true; saveGame();
+      showToast('走廊嗰邊……企住一個人影。佢半邊身，仲喺一幅相入面。唔好掂佢。',3600);
+    }
+    if(d < 30){
+      // Touched him: the phone dies on the spot.
+      battery=0; prog.kitDrained=true; KIT.active=false; crankT=0; crankToasted=false;
+      state._warnedBattery=true; // the drain toast explains it — no second warning
+      sndSting(); saveGame();
+      showToast(gameMode==='hard'
+        ? '你掂到佢——電話即刻冇電！（困難模式冇手搖充電，剩返後備電池先救到你）'
+        : '你掂到佢——電話即刻冇電！㩒住 E 手搖充電，10 秒充返 10%。',4200);
+    }
+  }
+  // Hand-crank: hold E for 10s -> +10% (normal mode only).
+  if(crankActive()){
+    if(!crankToasted){ crankToasted=true; showToast('手搖充電中……㩒住 E 唔好放手',2600); }
+    if(keys['e'] || touchEHold){
+      crankT+=dt;
+      if(crankT>=10){
+        crankT=0; prog.cranked=true; battery=10; saveGame();
+        showToast('手搖充電完成——電話返返 10% 電 🔋',3000);
+      }
+    }
+  } else if(crankT>0){
+    crankT=0; // let go (or left the state) — the crank unwinds
+  }
+}
+function drawKit(){
+  if(!KIT.active || KIT.f!==player.f) return;
+  const x=KIT.x-camX, y=KIT.y-camY;
+  if(x<-60||y<-110||x>VW+60||y>VH+60) return;
+  ctx.fillStyle='rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(x,y+16,13,4,0,0,7); ctx.fill();
+  // half-trapped in a photo: a gilt frame swallows his lower half
+  ctx.fillStyle='#4a3820'; ctx.fillRect(x-14,y-6,28,26);
+  ctx.fillStyle='#8a8f9d'; ctx.fillRect(x-11,y-3,22,20); // grey photo paper
+  ctx.fillStyle='#c9c2b2'; ctx.fillRect(x-8,y-46,16,40); // pale torso, leaning out
+  ctx.fillStyle='#d8d2c2'; ctx.beginPath(); ctx.arc(x,y-52,7,0,7); ctx.fill(); // head
+  ctx.fillStyle='#111'; ctx.fillRect(x-4,y-54,2,2); ctx.fillRect(x+2,y-54,2,2); // eyes
+  ctx.fillStyle='rgba(200,210,255,.12)'; ctx.fillRect(x-11,y-3,22,2);
+}
+
 function update(dt){
   if(bumpCooldown>0) bumpCooldown-=dt;
   if(stairCooldown>0) stairCooldown-=dt;
@@ -4223,7 +4551,7 @@ function update(dt){
     if(battery===0 && !state._warnedBattery){
       state._warnedBattery=true; showToast('🔦 電筒冇電…得返少少光', 3000);
     }
-    if(battery<=15 && inv.batteries>0){
+    if(battery<=15 && inv.batteries>0 && !(gameMode!=='hard' && prog.kitDrained && !prog.cranked)){
       inv.batteries--; battery=Math.min(100, battery+50);
       sndPickup(); showToast('自動換上新電池 🔋', 2000);
     }
@@ -4237,6 +4565,7 @@ function update(dt){
   if(state.sighting) updateSighting(dt);
   updatePlayer(dt);
   updateCh2(dt);
+  updateCh3(dt);
   updateGhost(dt);
 }
 let lastTs=0;
@@ -4350,6 +4679,8 @@ const NS = {
     else if(kind==='musicKey'){ inv.musicKey=true; }
     else if(kind==='oldPhone'){ inv.oldPhone=true; prog.phoneGot=true; }
     else if(kind==='chapter2'){ prog.chapter=2; prog.ch1Done=true; }
+    else if(kind==='tape'){ inv.tape=true; }
+    else if(kind==='chapter3'){ prog.chapter=3; prog.ch1Done=true; prog.ch2Done=true; }
   },
   /* Extended Cut hooks */
   get DESK_CODE(){ return RUN.deskCode; },
@@ -4365,6 +4696,11 @@ const NS = {
   get heActive(){ return HE.active; },
   get paActive(){ return paActive; },
   get escortMode(){ return ghost.mode; },
+  crankActive, updateCh3,
+  get kit(){ return { active:KIT.active, f:KIT.f, x:KIT.x, y:KIT.y,
+    seen:prog.kitSeen, drained:prog.kitDrained, cranked:prog.cranked }; },
+  get crankT(){ return crankT; },
+  get crank(){ return { active:crankActive(), t:crankT }; },
   get clockMin(){ return clockMin; },
   get sighting(){ return !!state.sighting; },
   get sos(){ return { active:sosActive, idx:sosIdx }; },
