@@ -306,7 +306,7 @@
   <h1>夜校</h1>
   <h2>NIGHT SCHOOL</h2>
   <div class="tag">放學後，唔好返嚟。</div>
-  <div class="tag" style="color:#e8c832;font-size:15px">Beta Ver. · 第一章「醒來」· 第二章「禮堂」· 第三章「地庫」</div>
+  <div class="tag" style="color:#e8c832;font-size:15px">Beta Ver. · 第一章「醒來」· 第二章「禮堂」· 第三章「地庫」· 第四章「封鎖層」</div>
   <button class="bigbtn" id="btnStart">入 校</button>
   <button class="bigbtn hidden" id="btnContinue">繼 續</button>
   <div id="modeRow">
@@ -583,6 +583,7 @@ function build1F(){
   // caretaker closet boxes
   setT(g,17,16,T.PROP); setT(g,21,17,T.PROP);
   setT(g,22,17,T.PROP);                      // 貨𨋢上層 (Ch3 — 1/F end)
+  setT(g,37,11,T.PROP);                      // 維修梯下層 (Ch4 — 1/F end, south edge: (37,10) is the stair-arrive tile, must stay walkable)
   // toilets: sinks + cubicles
   setT(g,30,13,T.PROP); setT(g,31,13,T.PROP);
   setT(g,30,19,T.PROP); setT(g,32,19,T.PROP); setT(g,34,19,T.PROP); setT(g,36,19,T.PROP);
@@ -652,6 +653,9 @@ function build3F(){
   setT(g,5,8,T.DOOR); setT(g,15,8,T.DOOR); setT(g,25,8,T.DOOR); setT(g,34,8,T.DOOR);
   setT(g,6,12,T.DOOR); setT(g,24,12,T.DOOR);
   setT(g,20,13,T.PROP);              // 升降機 lift shaft (pairs with the hall backstage lift)
+  setT(g,2,8,T.LOCKER); setT(g,37,8,T.LOCKER); // 3/F corridor lockers — hide from HIS patrol (Ch4)
+  setT(g,38,10,T.PROP);              // 維修梯上層 (Ch4 — 3/F end)
+  setT(g,27,14,T.PROP);              // 阿琳張相 — 相片房中央 (Ch4)
   // classroom desks
   setT(g,3,3,T.PROP); setT(g,6,3,T.PROP); setT(g,13,3,T.PROP); setT(g,17,3,T.PROP);
   setT(g,23,3,T.PROP); setT(g,27,3,T.PROP); setT(g,33,3,T.PROP); setT(g,36,3,T.PROP);
@@ -707,7 +711,7 @@ const GHOST_BANNED = [
                                        // the SOS sequence is timed pressure
                                        // (battery drain), not a chase
   { f:3, x0:0,  y0:0,  x1:39, y1:21 }, // B1 — her rules there arrive with Ch3
-  { f:4, x0:0,  y0:0,  x1:39, y1:21 }, // 3/F — sealed floor, Ch4
+  { f:4, x0:0,  y0:0,  x1:39, y1:21 }, // 3/F — sealed floor; she never patrols here (Ch4 beats place her directly)
 ];
 function ghostBanned(f,x,y){
   for(const r of GHOST_BANNED) if(r.f===f && x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1) return true;
@@ -824,6 +828,11 @@ const PROPS = {
   '2,20,7': { kind:'floodlight', label:'泛光燈' },
   '0,20,13': { kind:'lift', label:'禮堂後台升降機' },
   '4,20,13': { kind:'lift', label:'升降機' },
+  '4,3,14':  { kind:'piano2',   label:'舊鋼琴' },
+  '4,4,14':  { kind:'piano2',   label:'舊鋼琴' },
+  '4,27,14': { kind:'lamphoto', label:'阿琳張相（碎片砌返）' },
+  '4,38,10': { kind:'ladder',   label:'維修梯' },
+  '1,37,11': { kind:'ladder',   label:'維修梯' },
   '0,1,4':  { kind:'powerbox', label:'西翼電箱' },
   '0,29,12': { kind:'portrait', label:'舊校長肖像畫' },
   '0,27,19': { kind:'chart',    label:'後台企位表' },
@@ -919,6 +928,14 @@ function buildPickups(){
   // derived deterministically from the run seed so a Continue restores
   // the same layout. Story-critical items stay fixed.
   const sh = rngFor(RUN.seed, 777);
+  // Chapter 4: the four photo fragments — one per sealed classroom,
+  // spot randomised per run (same seed system as the batteries/books).
+  const fr = rngFor(RUN.seed, 4242);
+  const fragSpot = arr => arr[Math.floor(fr()*arr.length)];
+  const fragA = fragSpot([[3,5],[6,2],[8,6]]);
+  const fragB = fragSpot([[13,5],[17,2],[15,6]]);
+  const fragC = fragSpot([[23,5],[27,2],[25,6]]);
+  const fragD = fragSpot([[33,5],[36,2],[34,6]]);
   const pick = arr => arr[Math.floor(sh()*arr.length)];
   const batRoomSpot = pick([[10,5],[2,2],[11,6]]);
   const batWcSpot   = pick([[30,14],[37,14],[31,17]]);
@@ -955,6 +972,11 @@ function buildPickups(){
     { id:'masterkey', f:0, x:30, y:17, kind:'masterkey', name:'外閘總掣鎖匙', taken:false, dormant:true },
     { id:'tape', f:3, x:20, y:6, kind:'tape', name:'陳婆婆錄音帶', taken:false },
     { id:'bat_b1', f:3, x:3, y:19, kind:'battery', name:'電池', taken:false },
+    { id:'frag1', f:4, x:fragA[0], y:fragA[1], kind:'fragment', name:'相碎片', taken:false },
+    { id:'frag2', f:4, x:fragB[0], y:fragB[1], kind:'fragment', name:'相碎片', taken:false },
+    { id:'frag3', f:4, x:fragC[0], y:fragC[1], kind:'fragment', name:'相碎片', taken:false },
+    { id:'frag4', f:4, x:fragD[0], y:fragD[1], kind:'fragment', name:'相碎片', taken:false },
+    { id:'cracker3', f:4, x:10, y:16, kind:'cracker', name:'爆竹', taken:false },
   ];
   if(hard){
     // HARD: batteries are scarce — the classroom battery, one of the
@@ -1035,6 +1057,11 @@ const NOTES = {
   pumpnote:{ title:'泵房守則 — 黐喺牆上面', body:'「泵房守則：\n開水掣有次序——先開主水掣，等水壓上返嚟，\n先開排水掣。調轉嚟，排水掣會卡住，啲水會倒灌。\n\n檔案室門口浸住水，唔排走，入唔到去。\n下面冇電，唔好指望抽水機會自己識郁。 — 校工」\n\n守則下面，俾人用鉛筆加咗一句，字跡好舊：\n「水退咗，先好入檔案室。入面啲相，唔好望太耐。」' },
   blackboard3:{ title:'B101 黑板 — 寫滿同一個名', body:'成塊黑板，寫滿同一個名。\n幾百次，密密麻麻，由上寫到下，由左寫到右。\n\n你想睇清楚係邊個名——\n但每當你望實其中一行，啲粉筆字就化開，\n好似墨水滴落水咁，散開，唔見咗。\n\n你唔知係邊個。或者，唔應該知。\n\n黑板下面，仲有一行細字，寫得好用力：\n「唔好再寫喇。寫得多，佢就記得你。」' },
   irondoor:{ title:'鎖死鐵門 — 地庫東邊盡頭', body:'一道生鏽鐵門，嵌喺地庫盡頭幅牆入面。\n鎖頭生晒鏽，門罅塞住咗，唔係今晚開得嘅。\n\n你將耳仔貼近門——\n入面有人喺度敲門。三下，停一停，再三下。\n\n唔急，好有耐性。好似……等緊人開門。\n\n你退後一步。呢道門，今晚唔開。' },
+  lamface:{ title:'阿琳張相 — 砌返好', body:'四塊碎片，一塊一塊嵌返去。\n\n相入面嗰個女仔，着住校服，企喺第四排最邊。佢笑得好淡，好似影相嗰陣已經知道，呢張相會係佢留低嘅最後一樣嘢。\n\n你第一次，睇清楚佢個樣。\n\n——而根據嗰條規則，睇得清楚，係雙向嘅。' },
+  lamspeak:{ title:'阿琳 — 第一次出聲', body:'「你唔應該嚟呢度。」\n\n把聲好輕，輕到你差啲以為係自己諗出嚟。但佢企喺相片房門口，手入面揸住嗰張相，望住你。\n\n唔係嬲。係擔心。' },
+  cctv2:{ title:'對講機 — 阿聰（保安室）', body:'「喂……喂！聽唔聽到？個 Mon 有問題——畫面入面有兩個你。\n\n一個喺 3/F 走廊行緊，一個……企喺保安室門口，望住我。佢唔郁，淨係企喺度望。\n\n我出唔去……佢企喺門口。\n\n如果你有爆竹，掟一串過嚟引開佢。佢聽到聲，就會行去睇。」' },
+  cong2:{ title:'阿聰 — 救返出嚟', body:'「……佢行開咗！快啲，趁而家——」阿聰由保安室衝出嚟，喘住氣。\n\n「個 Mon 入面嗰個「你」，都企喺度望住我——同門口嗰個一齊望。兩個你，一齊望住我。\n\n多謝你返嚟救我。呢度，我唔敢再一個人留低。」\n\n（阿聰第二次得救。）' },
+  ch5locked:{ title:'1999 班相 — 紅布仲冚住', body:'張班相上面，紅布仲冚住。你伸手想揭開佢——布下面傳嚟一陣好輕嘅震動，好似有人喺入面敲咗一下。\n\n未到時候。\n\n（第五章：掛章．逃出 — 製作中。）' },
 };
 /* Dynamic readables — rendered from the current RUN, so their contents
    (the photo's date, Lam's phone password) always match the codes the
@@ -1052,7 +1079,8 @@ function congNote1(){
   return { title:'枱底 — 有人？', body:'你蹲低一睇——有個男仔匿喺飯堂枱底，\n塊面青晒，呼吸一啖一啖，扯晒蝦咁。\n\n「我……我叫阿聰。我有哮喘……\n'+where+'\n唔該你……幫我搵返嚟……」' };
 }
 const CONG_NOTE2 = { title:'阿聰 — 飯堂枱底', body:'阿聰吸咗兩啖，呼吸慢慢定返落嚟。\n\n「多謝……呢張卡俾你。我家姐係風紀，\n佢將電機房張匙卡留咗俾我傍身。\n\n頭先……頭先有個着住校服嘅姐姐，喺飯堂門口，\n將一個好高好高嘅黑影推走咗。\n如果唔係佢，我一早……\n你信我，嗰個姐姐唔係壞人。」\n\n獲得：電機房匙卡 🪪\n\n「我去保安室睇 CCTV，呢個對講機俾你——有咩事我會嗌你。\n你行邊，我都望到。」\n\n獲得：對講機 📻' };
-const LORE_NOTES = ['classmate','caretaker','librarian','music','photo','memorial','toilet','office'];
+const LORE_NOTES = ['classmate','caretaker','librarian','music','photo','memorial','toilet','office',
+  'lamface','lamspeak','cctv2','cong2'];
 /* HARD mode adds two more pages of the story (counter becomes x/10). */
 const LORE_NOTES_HARD = ['hallstage','officedesk'];
 function loreList(){ return gameMode==='hard' ? LORE_NOTES.concat(LORE_NOTES_HARD) : LORE_NOTES; }
@@ -1078,12 +1106,14 @@ const CHAPTER_CARDS = {
   1:{ title:'第一章 · 完 — 醒來', body:'你將水箱後面嗰枚班長章放入袋。\n章後面刻住一個名：琳。\n\n行出洗手間嗰陣，你瞄到走廊黑板上面，\n唔知幾時多咗一行字，一筆一劃：\n\n「個章，唔好離身。」\n\n—— 第一章完 ——\n校鐘響起，時間又行前咗一格。\n（第二章：禮堂 — 飯堂嗰邊，好似仲有其他人……）' },
   2:{ title:'第二章 · 完 — 禮堂', body:'黑板上面嗰行字仲未乾：\n「唔好俾佢睇到你塊面。」\n\n原來成晚追住你嗰個，唔係想捉你——\n佢係推你入櫃，匿埋「佢」。\n\n禮堂後台升降機「叮」一聲，通電喇——\n以後唔使再兜路。\n\n—— 第二章完 ——\n校鐘響起，時間又行前咗一格。\n（第三章：地庫 — 下面，黑過上面好多。）' },
   3:{ title:'第三章 · 完 — 地庫', body:'黑板上面嗰個名，仲喺度化開。\n\n你行出 B101 嗰陣，留意到倉庫角落嗰部貨𨋢——\n「叮」一聲，上面盞燈着咗。\n以後落嚟地庫，唔使再行樓梯。\n\n—— 第三章完 ——\n校鐘響起，時間又行前咗一格。\n（第四章：3/F — 封鎖層，上面有啲嘢，等咗好耐。）' },
+  4:{ title:'第四章 · 完 — 封鎖層', body:'阿聰由保安室衝出嚟，成身都係汗：「……佢行開咗，暫時。」\n\n3/F 上面嗰句說話，仲喺你耳邊：\n「你唔應該嚟呢度。」\n\n維修梯「咔」一聲開咗——以後落去，唔使再搭升降機。\n\n—— 第四章完 ——\n校鐘響起，時間又行前咗一格。\n（第五章：掛章．逃出 — 製作中。）' },
 };
 function completeChapter(n){
   prog.chapter = n+1;
   if(n===1) prog.ch1Done = true;
   if(n===2){ prog.ch2Done = true; prog.liftOpen = true; }
   if(n===3){ prog.ch3Done = true; prog.freightOpen = true; }
+  if(n===4){ prog.ch4Done = true; }
   clockMin += 60;
   sndBell(); saveGame();
   const card = CHAPTER_CARDS[n];
@@ -1097,7 +1127,7 @@ function freshInv(){ return { torch:false, screwdriver:false, spareKey:false,
   brassKey:false, gateKey:false, badge:false, scoreA:false, scoreB:false,
   inhaler:false, keycard:false, fuse:false,
   musicKey:false, oldPhone:false, walkie:false, innerKey:false, masterKey:false, tape:false,
-  books:[], batteries:0, crackers:0, musicBox:false }; }
+  books:[], batteries:0, crackers:0, musicBox:false, fragments:0 }; }
 function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:false,
   booksShelved:0, cabinetOpened:false, pianoSolved:false, badgeGot:false,
   badgeHung:false, safeOpened:false, notes:new Set(),
@@ -1112,7 +1142,11 @@ function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:
   photo1972:false, photo1985:false, photo1999:false, photosDone:false,
   tapePlayed:false, kitSeen:false, kitDrained:false, cranked:false,
   blackboardRead:false, freightOpen:false, ironDoorMet:false, ironDoorHeard:false,
-  b1Entered:false, ch3Done:false }; }
+  b1Entered:false, ch3Done:false,
+  liftRideDone:false, ch4Entered:false, piano2Solved:false,
+  photoDone:false, wallFell:false, lamSpoke:false,
+  hePatrol:false, chungTrapped2:false, chungFreed2:false, heLured:false,
+  ladderOpen:false, ch4Done:false, cctv2Shown:false }; }
 inv = freshInv(); prog = freshProg();
 function getObjective(){
   if(state.ending) return '完';
@@ -1153,8 +1187,15 @@ function getObjective(){
     : '目標：檔案室 — 執起陳婆婆錄音帶';
   if(!prog.kitSeen && !prog.kitDrained) return '目標：地庫走廊 — 嗰邊企住一個人影……行近啲睇下';
   if(!prog.blackboardRead) return '目標：B101 舊課室 — 睇黑板';
-  if(prog.chapter>=5 && inv.badge && !prog.badgeHung) return '目標：禮堂 — 將班長章掛返上班相';
-  return '目標：第四章 — 3/F（製作中）';
+  // ---- Chapter 4: 3/F 封鎖層 (steps 19–24) ----
+  if(!prog.liftRideDone) return '目標：禮堂後台 — 搭升降機上 3/F（封鎖層）';
+  if(inv.fragments<4) return '目標：3/F 舊課室 — 搜 3A–3D，執齊 4 塊相碎片（'+inv.fragments+'/4）';
+  if(!prog.piano2Solved) return '目標：舊音樂室 — 彈返第一章嗰首旋律，低音有另一隻手陪你，唔可以停';
+  if(!prog.photoDone) return '目標：相片房 — 用 4 塊碎片砌返阿琳張相';
+  if(!prog.chungFreed2) return inv.crackers>0
+    ? '目標：落去 G/F 保安室 — 用爆竹引開門口嗰個，救返阿聰'
+    : '目標：搵返爆竹或者音樂盒 — 引開保安室門口嗰個';
+  return '目標：第五章 — 掛章．逃出（製作中）';
 }
 /* How many main-chain steps are done — she speeds up per step.
    Extended Cut chain: desk · library · 阿聰 · bottles · piano ·
@@ -1226,7 +1267,14 @@ function snapshot(){
       kitSeen:prog.kitSeen, kitDrained:prog.kitDrained, cranked:prog.cranked,
       blackboardRead:prog.blackboardRead, freightOpen:prog.freightOpen,
       ironDoorMet:prog.ironDoorMet, ironDoorHeard:prog.ironDoorHeard,
-      b1Entered:prog.b1Entered, ch3Done:prog.ch3Done },
+      b1Entered:prog.b1Entered, ch3Done:prog.ch3Done,
+      liftRideDone:prog.liftRideDone, ch4Entered:prog.ch4Entered,
+      piano2Solved:prog.piano2Solved, photoDone:prog.photoDone,
+      wallFell:prog.wallFell, lamSpoke:prog.lamSpoke,
+      hePatrol:prog.hePatrol, chungTrapped2:prog.chungTrapped2,
+      chungFreed2:prog.chungFreed2, heLured:prog.heLured,
+      ladderOpen:prog.ladderOpen, ch4Done:prog.ch4Done,
+      cctv2Shown:prog.cctv2Shown },
     clockMin,
     taken:PICKUPS.filter(p=>p.taken).map(p=>p.id),
     dormant:PICKUPS.filter(p=>p.dormant).map(p=>p.id),
@@ -1276,6 +1324,8 @@ function applySnapshot(s){
   state.finaleBeat = state.finale;
   if(prog.badgeHung) ghost.mode='gone';
   else if(state.finale){ ghost.f=0; ghost.x=24.5*TILE; ghost.y=10.5*TILE; }
+  // Chapter 4: a milestone taken after HE upgraded keeps him patrolling.
+  if(prog.hePatrol && !prog.chungFreed2) hePatrolStart();
   milestoneSnap = snapshot();
 }
 const player = {
@@ -1619,8 +1669,24 @@ function objectiveTarget(){
   }
   if(!prog.kitSeen && !prog.kitDrained) return { f:3, x:28, y:10 }; // 走廊人影
   if(!prog.blackboardRead) return { f:3, x:31, y:1 };           // B101 黑板
-  if(prog.chapter>=5 && inv.badge && !prog.badgeHung) return { f:0, x:33, y:20 }; // 將班長章掛返上班相
-  return { f:0, x:20, y:13 };                                   // 禮堂後台升降機（第四章）
+  // ---- Chapter 4: 3/F 封鎖層 (steps 19–24) ----
+  if(!prog.liftRideDone) return { f:0, x:20, y:13 };            // 禮堂後台升降機
+  if(inv.fragments<4){
+    const fg=PICKUPS.find(p=>p.kind==='fragment' && !p.taken);
+    if(fg) return { f:fg.f, x:fg.x, y:fg.y };                   // 下一塊相碎片
+  }
+  if(!prog.piano2Solved) return { f:4, x:3, y:14 };             // 舊音樂室鋼琴
+  if(!prog.photoDone) return { f:4, x:27, y:14 };               // 相片房 · 阿琳張相
+  if(!prog.chungFreed2){
+    if(inv.crackers===0 && !inv.musicBox){
+      const c3=PICKUPS.find(p=>p.id==='cracker3');
+      if(c3 && !c3.taken) return { f:c3.f, x:c3.x, y:c3.y };    // 舊音樂室 · 爆竹
+      const mb=PICKUPS.find(p=>p.id==='musicbox');
+      if(mb && !mb.taken) return { f:mb.f, x:mb.x, y:mb.y };    // 音樂室 · 音樂盒
+    }
+    return { f:0, x:13, y:20 };                                 // 保安室 CCTV · 阿聰
+  }
+  return { f:0, x:33, y:20 };                                   // 禮堂班相（第五章）
 }
 function openMap(){
   if(state.mode!=='playing' || state.mapOpen) return;
@@ -1741,6 +1807,8 @@ function resetWorld(){
   ghost.distractT=0; ghost.distractTarget=null; ghost.lingerT=0;
   thrownCrackers.length=0; musicBoxEnt=null; bangFlash=null;
   HE.active=false; HE.cooldown=25; HE.t=0; heDrainActive=false;
+  HE.patrol=false; HE.wp=0; HE.gaze=0; HE.lureT=0; HE.pauseT=0; HE.fadeT=0; HE.lureTarget=null;
+  liftRideT=0; liftBlackout=false; piano2Mode=false; piano2T=0; pianoProg=0;
   crankT=0; crankToasted=false; KIT.active=false;
   paActive=false; paCountdown=-1; paIdx=0; paShown=0;
   document.getElementById('paOverlay').classList.add('hidden');
@@ -1874,6 +1942,11 @@ function openPiano(){
 function closePiano(){
   document.getElementById('pianoOverlay').classList.add('hidden');
   if(state.mode==='piano') state.mode='playing';
+  if(piano2Mode){
+    // Leaving the old piano breaks the duet — progress resets.
+    if(!prog.piano2Solved && pianoProg>0) showToast('你離開咗部琴——二重奏斷咗，要由頭彈過。', 3000);
+    pianoProg=0; piano2T=0; piano2Mode=false;
+  }
 }
 function updatePianoUI(){
   const el=document.getElementById('pianoScore');
@@ -1881,10 +1954,42 @@ function updatePianoUI(){
     const s=JIANPU[n]+' ('+NOTE_NAMES[n]+')';
     return i<pianoProg ? '<span class="done">'+s+' ✓</span>' : s;
   });
-  el.innerHTML='樂譜：<b>'+parts.join(' · ')+'</b><br>照住彈 — 彈錯會好大聲…';
+  el.innerHTML='樂譜：<b>'+parts.join(' · ')+'</b><br>'
+    +(piano2Mode
+      ? '舊琴 · 二重奏 — 低音嗰邊有另一隻手陪你彈，唔可以停多過 5 秒，離開會斷'
+      : '照住彈 — 彈錯會好大聲…');
 }
 function pressPianoNote(i){
   if(state.mode!=='piano') return;
+  if(piano2Mode){
+    // Old music room duet: the same run melody, with a second hand
+    // joining on the bass side after every right note.
+    blip(PIANO_FREQS[i],0.4,'triangle',0.24);
+    blip(PIANO_FREQS[i]*2,0.18,'sine',0.06);
+    const kids2=document.getElementById('pianoKeys').children;
+    if(kids2 && kids2[i]){ kids2[i].classList.add('hit');
+      setTimeout(()=>kids2[i].classList.remove('hit'),160); }
+    if(i===RUN.melody[pianoProg]){
+      pianoProg++; piano2T=0; bassHand(); updatePianoUI();
+      if(pianoProg>=RUN.melody.length){
+        prog.piano2Solved=true; piano2Mode=false; pianoProg=0;
+        closePiano();
+        blip(523,0.3,'triangle',0.15);
+        setTimeout(()=>blip(659,0.3,'triangle',0.15),110);
+        setTimeout(()=>blip(784,0.45,'triangle',0.15),220);
+        setTimeout(()=>blip(262,0.5,'triangle',0.15),330); // the second hand's last low note
+        sndUnlock(); saveGame();
+        showToast('彈啱晒——低音嗰邊隻手，慢慢收返去琴入面。相片房嗰邊……有啲嘢郁咗。', 3600);
+      }
+    } else {
+      pianoProg=0; piano2T=0; updatePianoUI();
+      const p=document.getElementById('pianoPanel');
+      p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad');
+      noiseHit(0.25,0.3,300);
+      showToast('彈錯咗……樓下有腳步聲停咗一停。', 2400);
+    }
+    return;
+  }
   blip(PIANO_FREQS[i],0.4,'triangle',0.24);
   blip(PIANO_FREQS[i]*2,0.18,'sine',0.06);
   const kids=document.getElementById('pianoKeys').children;
@@ -2266,6 +2371,9 @@ function propInteractable(p){
     case 'piano': return {kind:'piano', label: prog.pianoSolved?'鋼琴（已彈啱）':'彈鋼琴'};
     case 'safe': return {kind:'safe', label: prog.safeOpened?'保險箱（已開）':(prog.fuseInstalled?'開保險箱':'保險箱（冇電）')};
     case 'lift': return {kind:'lift', label: prog.liftOpen?(prog.chapter>=4?'搭升降機':'升降機（3/F 仲封住）'):'禮堂後台升降機（冇電）'};
+    case 'piano2': return {kind:'piano2', label: prog.piano2Solved?'舊鋼琴（已彈啱）':'彈舊鋼琴（唔可以停）'};
+    case 'lamphoto': return {kind:'lamphoto', label: prog.photoDone?'阿琳張相（砌好咗）':(inv.fragments>=4?'砌返阿琳張相':'砌返阿琳張相（碎片 '+inv.fragments+'/4）')};
+    case 'ladder': return {kind:'ladder', label: prog.ladderOpen?'行維修梯':'維修梯（鎖住）'};
     case 'powerbox': return {kind:'powerbox', label: prog.powerBoxDone?'西翼電箱（已開）':'開西翼電箱'};
     case 'portrait': return {kind:'portrait', label:'舊校長肖像畫'};
     case 'chart': return {kind:'chart', label: prog.chartRead?'後台企位表（已睇）':'睇後台企位表'};
@@ -2280,7 +2388,7 @@ function propInteractable(p){
     case 'blackboard': return {kind:'blackboard', label: prog.blackboardRead?'黑板（寫滿字）':'睇黑板'};
     case 'irondoor': return {kind:'irondoor', label:'鎖死鐵門'};
     case 'freightlift': return {kind:'freightlift', label: prog.freightOpen?'搭地庫貨𨋢':'地庫貨𨋢（冇電）'};
-    case 'photo': return {kind:'photo', label: prog.chapter<5?'1999 班相（冚住紅布）':((inv.badge&&!prog.badgeHung)?'將班長章掛返上去':'睇 1999 班相')};
+    case 'photo': return {kind:'photo', label: prog.chapter<5?'1999 班相（冚住紅布）':'1999 班相（第五章製作中）'};
     case 'memorial': return {kind:'memorial', label:'睇紀念角'};
     case 'cistern': return {kind:'cistern', label:'擰開水箱蓋'};
     case 'cubicle': return {kind:'cubicle', label:'廁格'};
@@ -2327,6 +2435,8 @@ function pickupItem(p){
       break;
     case 'tape': inv.tape=true;
       showToast('獲得：陳婆婆錄音帶 📼 — 舊飯堂廚房嗰部錄音機，應該播到',3200); break;
+    case 'fragment': inv.fragments++;
+      showToast('獲得：相碎片 🧩（'+inv.fragments+'/4）— 阿琳張相上面嘅一角',2800); break;
   }
   if(p.kind!=='note') sndPickup();
   saveGame();
@@ -2379,6 +2489,25 @@ function doInteract(){
       if(prog.pianoSolved) showToast('鋼琴 — 旋律已經彈啱咗');
       else if(!prog.notes.has('music')) showToast('琴蓋上面壓住一本練琴日記 — 睇咗先知彈咩（日記喺音樂室角落）',2800);
       else openPiano();
+      break;
+    case 'piano2':
+      if(prog.piano2Solved) showToast('舊鋼琴 — 旋律已經彈啱咗，低音嗰邊靜返');
+      else if(!prog.pianoSolved) showToast('呢部舊琴上面積滿灰塵——但琴譜架上面嗰張紙，同音樂室嗰首係同一首',3000);
+      else openPiano2();
+      break;
+    case 'lamphoto':
+      if(prog.photoDone) showToast('張相砌好咗——佢望住你，好似想講嘢，但已經冇機會再講');
+      else if(inv.fragments<4) showToast('相框入面得返幾塊碎片——仲差 '+(4-inv.fragments)+' 塊（搜 3A–3D）',3000);
+      else reassemblePhoto();
+      break;
+    case 'ladder':
+      if(!prog.ladderOpen){ sndRattle(); showToast('維修梯——上面嗰層封住咗，閘鎖死。（第四章後段開放）',3000); }
+      else {
+        if(player.f===4){ player.f=1; player.x=36.5*TILE; player.y=10.5*TILE; }
+        else { player.f=4; player.x=37.5*TILE; player.y=10.5*TILE; }
+        lastRoom=null; sndUnlock(); saveGame();
+        showToast(player.f===1?'維修梯落返 1/F……':'維修梯上返 3/F……',2600);
+      }
       break;
     case 'instcab':
       if(!prog.pianoSolved){ sndRattle(); showToast('樂器櫃鎖住 — 要彈啱鋼琴旋律先開'); }
@@ -2447,6 +2576,9 @@ function doInteract(){
       if(prog.liftOpen){
         if(prog.chapter>=4){
           // Ch2 shortcut, live from Chapter 4: hall backstage <-> 3/F.
+          // The FIRST ride up is Chapter 4 step 19 — a scripted ride:
+          // power cut mid-ride, Lam holding the door against HIM.
+          if(player.f===0 && !prog.liftRideDone){ startLiftRide(); break; }
           if(player.f===0){ player.f=4; player.x=20.5*TILE; player.y=14.5*TILE; }
           else { player.f=0; player.x=20.5*TILE; player.y=14.5*TILE; }
           lastRoom=null; sndUnlock(); saveGame();
@@ -2474,6 +2606,17 @@ function doInteract(){
       break;
     case 'cctv':
       if(!prog.cardGot){ sndRattle(); showToast('保安室 CCTV——個 mon 黑晒，冇人睇住。',2600); }
+      else if(prog.chungTrapped2 && !prog.chungFreed2){
+        // Step 24 (rescue): he is standing outside the security room.
+        // Lure him away with a firecracker (or the music box) first.
+        if(prog.heLured){
+          prog.chungFreed2=true; saveGame();
+          readNote('cong2', ()=>completeChapter(4));
+        } else {
+          sndRattle();
+          showToast('保安室入面，阿聰細細聲：「佢企喺門口……用爆竹引開佢先！」',3200);
+        }
+      }
       else { prog.cctvMet=true; saveGame(); showNote(NOTES.cctv); }
       break;
     case 'valveMain':
@@ -2539,15 +2682,8 @@ function doInteract(){
       // Ch2 rule: the hall photo stays covered by the red cloth — visible,
       // not touchable. The reveal (and the badge) belong to Chapter 5.
       if(prog.chapter<5){ showNote(NOTES.photocovered); break; }
-      if(inv.badge && !prog.badgeHung){
-        prog.badgeHung=true; inv.badge=false;
-        if(state.finale){ state.finale=false; ghost.mode='gone'; }
-        saveGame();
-        showNote(NOTES.thankyou, ()=>showToast('喊聲停咗。走廊靜晒。',3000));
-      } else if(prog.badgeHung){
-        // the photo has changed since the badge went back up
-        showNote(NOTES.photoafter);
-      } else readNote('photo');
+      // Chapter 5 is not built yet — the cloth stays on until then.
+      showNote(NOTES.ch5locked);
       break;
     case 'memorial': readNote('memorial'); break;
     case 'cistern':
@@ -2641,6 +2777,11 @@ function updatePlayer(dt){
   }
   if(sosActive){ // signalling from the roof: stand still, keep the light up
     player.moving=false; player.running=false; currentPrompt=null;
+    return;
+  }
+  if(liftRideT>0){ // step 19: the lift ride — stand still, the doors are shut
+    player.moving=false; player.running=false; currentPrompt=null;
+    if(interactQueued) interactQueued=false;
     return;
   }
   if(player.hidden){
@@ -2796,6 +2937,7 @@ function updateNoiseItems(dt){
       bangFlash={ f:c.f, x:c.x, y:c.y, t:0.25 };
       noiseHit(0.5,0.5,900); noiseHit(0.3,0.4,300); blip(140,0.3,'square',0.2,60);
       noiseEvent(c.f, c.tx, c.ty, { radius:14, losCheck:true, hold:3 });
+      heLure(c.f, c.tx, c.ty); // a bang pulls HIM toward it too
     }
   }
   if(bangFlash){ bangFlash.t-=dt; if(bangFlash.t<=0) bangFlash=null; }
@@ -2806,6 +2948,7 @@ function updateNoiseItems(dt){
       b.ping=0.8;
       blip(1046,0.1,'sine',0.03); // tinny melody, faint
       noiseEvent(b.f, b.tx, b.ty, { radius:16, losCheck:true, hold:Math.min(3, b.t+1) });
+      heLure(b.f, b.tx, b.ty);
     }
     if(b.t<=0) musicBoxEnt=null;
   }
@@ -2875,6 +3018,8 @@ function despawnHe(silent){
 }
 function updateHe(dt){
   heDrainActive=false;
+  if(liftRideT>0) return; // step 19: the lift ride holds everything — he waits outside
+  if(HE.patrol){ updateHePatrol(dt); return; }
   if(HE.active){
     HE.t+=dt;
     const lit=heLitNow();
@@ -3671,6 +3816,51 @@ function drawProp(sx,sy,x,y,room){
     ctx.fillStyle= prog.freightOpen?'#3ddc5a':'#e83a3a'; ctx.fillRect(sx+38,sy+8,5,5); // power lamp
     ctx.fillStyle='#d8b84a'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
     ctx.fillText('貨𨋢', sx+24, sy+44);
+  } else if(kind==='piano2'){ // old music room piano: same shape, dustier, one dead key
+    ctx.fillStyle='#0c0c12'; ctx.fillRect(sx+1,sy+6,TILE-2,32);
+    ctx.fillStyle='#14141c'; ctx.beginPath();
+    ctx.moveTo(sx+4,sy+6); ctx.lineTo(sx+TILE-4,sy+6); ctx.lineTo(sx+TILE-10,sy+16); ctx.lineTo(sx+8,sy+16);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+18,sy+9,12,8); // yellowed sheet music
+    ctx.fillStyle='rgba(40,40,50,.7)'; ctx.fillRect(sx+20,sy+12,8,1); ctx.fillRect(sx+20,sy+14,8,1);
+    ctx.fillStyle='#c9c2b2'; ctx.fillRect(sx+4,sy+28,TILE-8,7); // yellowed keys
+    ctx.fillStyle='#111'; for(let i=0;i<9;i++) ctx.fillRect(sx+6+i*4.4,sy+28,2.4,4);
+    ctx.fillStyle='#8a8f9d'; ctx.fillRect(sx+6,sy+28,2.4,4); // one dead key, grey
+    ctx.fillStyle='rgba(200,200,200,.25)'; ctx.fillRect(sx+4,sy+6,TILE-8,2); // dust
+  } else if(kind==='lamphoto'){ // her photo, reassembled from fragments — or fallen
+    if(prog.wallFell){ // the wall came down: the frame lies on the floor
+      ctx.fillStyle='#4a3820'; ctx.fillRect(sx+2,sy+30,TILE-4,10);
+      ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+6,sy+32,TILE-12,6);
+      ctx.strokeStyle='#8a744a'; ctx.strokeRect(sx+2.5,sy+30.5,TILE-5,9);
+      return;
+    }
+    ctx.fillStyle='#6e5a1e'; ctx.fillRect(sx+2,sy+4,TILE-4,38); // gilt frame
+    ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+6,sy+8,TILE-12,30);
+    if(prog.photoDone){
+      ctx.fillStyle='#5a5142'; // the class, rows of faces
+      for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+18,3,0,7); ctx.fill(); }
+      for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+28,3,0,7); ctx.fill(); }
+      ctx.fillStyle='#e8b98d'; ctx.beginPath(); ctx.arc(sx+37,sy+28,4,0,7); ctx.fill(); // her face — clear, at last
+      ctx.fillStyle='#191920'; ctx.beginPath(); ctx.arc(sx+37,sy+25,4,3.4,6); ctx.fill();
+      ctx.fillStyle='#8a2f35'; ctx.fillRect(sx+33,sy+31,8,3); // red ribbon in her hair
+    } else {
+      // torn: empty slots where the four fragments belong
+      ctx.fillStyle='#8a8f9d';
+      for(let i=0;i<4;i++){
+        const fx=sx+11+i*9, fy=sy+16;
+        if(i<inv.fragments){ ctx.fillStyle='#5a5142'; ctx.beginPath(); ctx.arc(fx,fy,3,0,7); ctx.fill(); ctx.fillStyle='#8a8f9d'; }
+        else ctx.strokeRect(fx-3.5,fy-3.5,7,7);
+      }
+      ctx.fillStyle='#a33327'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('缺 '+(4-inv.fragments)+' 塊', sx+24, sy+44);
+    }
+  } else if(kind==='ladder'){ // maintenance ladder: rails + rungs, green when open
+    ctx.strokeStyle= prog.ladderOpen?'#3ddc5a':'#59617a'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(sx+12,sy+2); ctx.lineTo(sx+12,sy+TILE-2); ctx.moveTo(sx+36,sy+2); ctx.lineTo(sx+36,sy+TILE-2); ctx.stroke(); ctx.lineWidth=1;
+    ctx.strokeStyle='#c8ccd8';
+    for(let i=0;i<5;i++){ ctx.beginPath(); ctx.moveTo(sx+12,sy+8+i*7); ctx.lineTo(sx+36,sy+8+i*7); ctx.stroke(); }
+    ctx.fillStyle='#d8b84a'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('維修梯', sx+24, sy+44);
   } else if(kind==='lever'){ // floodlight knife switch on the wall
     ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+12,sy+6,TILE-24,TILE-10);
     ctx.fillStyle='#565d75'; ctx.fillRect(sx+16,sy+10,TILE-32,12);
@@ -3999,6 +4189,7 @@ function lightRadius(){
     if(d < base/TILE) r *= 0.86 + Math.random()*0.09; // her presence dims the torch
   }
   if(player.f===3) r *= 0.5; // B1: the dark down there swallows half the beam
+  if(liftRideT>0 && liftBlackout && player.f===0) r *= 0.35; // Ch4 step 19: the lift dies mid-ride
   if(player.f===0 && prog.hallBlackout){
     const pt=tileOf(player);
     if(inHallTile(pt.tx,pt.ty)) r *= 0.55; // Ch2: the hall lights are all out
@@ -4065,6 +4256,12 @@ function render(){
       ctx.fillStyle='#a33327'; ctx.fillRect(sx-7,cy-5,14,10); // red paper packet
       ctx.fillStyle='#d8b84a'; ctx.fillRect(sx-7,cy-1,14,2);  // gold band
       ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx-1,cy-9,2,4);   // fuse string
+    } else if(p.kind==='fragment'){
+      ctx.save(); ctx.translate(sx,cy); ctx.rotate(0.3);
+      ctx.fillStyle='#e8e4d2'; ctx.fillRect(-8,-6,16,12); // torn photo shard
+      ctx.fillStyle='#8a8f9d'; ctx.beginPath(); ctx.moveTo(-8,6); ctx.lineTo(2,-6); ctx.lineTo(8,6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#5a5142'; ctx.beginPath(); ctx.arc(-2,-1,2.5,0,7); ctx.fill(); // half a face, torn away
+      ctx.restore();
     } else if(p.kind==='tape'){
       ctx.fillStyle='#1d1d26'; ctx.fillRect(sx-9,cy-6,18,12); // cassette shell
       ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx-6,cy-3,12,6);
@@ -4325,6 +4522,7 @@ function drawInventory(){
   if(inv.masterKey) slots.push({k:'key',c:'#d8a84a',label:'總掣鎖匙'});
   if(inv.walkie) slots.push({k:'phone',label:'對講機'});
   if(inv.tape) slots.push({k:'tape',label:'錄音帶'});
+  if(inv.fragments>0) slots.push({k:'frag',label:'相碎片 '+inv.fragments+'/4'});
   if(inv.crackers>0) slots.push({k:'cracker',label:'爆竹×'+inv.crackers});
   if(inv.musicBox) slots.push({k:'musicbox',label:'音樂盒'});
   if(inv.batteries>0) slots.push({k:'battery',label:'電池×'+inv.batteries});
@@ -4348,6 +4546,7 @@ function drawInventory(){
     else if(s.k==='cracker'){ ctx.fillStyle='#a33327'; ctx.fillRect(cx-7,cy-5,14,10); ctx.fillStyle='#d8b84a'; ctx.fillRect(cx-7,cy-1,14,2); ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-1,cy-9,2,4); }
     else if(s.k==='musicbox'){ ctx.fillStyle='#5a3b7a'; ctx.fillRect(cx-8,cy-4,16,10); ctx.fillStyle='#d8b84a'; ctx.fillRect(cx-8,cy-4,16,3); ctx.fillStyle='#c8ccd8'; ctx.beginPath(); ctx.arc(cx+4,cy-7,2.4,0,7); ctx.fill(); }
     else if(s.k==='tape'){ ctx.fillStyle='#1d1d26'; ctx.fillRect(cx-8,cy-5,16,10); ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-5,cy-2,10,5); ctx.fillStyle='#a33327'; ctx.fillRect(cx-5,cy-2,10,2); }
+    else if(s.k==='frag'){ ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-8,cy-6,16,12); ctx.fillStyle='#8a8f9d'; ctx.beginPath(); ctx.moveTo(cx-8,cy+6); ctx.lineTo(cx+2,cy-6); ctx.lineTo(cx+8,cy+6); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle='#c9cede'; ctx.textAlign='center';
     ctx.fillText(s.label, cx, y+33);
   };
@@ -4539,6 +4738,204 @@ function drawKit(){
   ctx.fillStyle='rgba(200,210,255,.12)'; ctx.fillRect(x-11,y-3,22,2);
 }
 
+
+/* ---------------- Chapter 4: 3/F 封鎖層 systems ----------------
+   Steps 19–24. The lift ride up is scripted (power cut, Lam holds
+   the door against HIM); the old music room replays the Chapter 1
+   melody as a duet with a second hand on the bass side — stop and
+   the duet breaks; reassembling her photo is the first time anyone
+   sees her face clearly, which by the story's rule means HE can see
+   her too — so he upgrades to an active patrol, the wall of photos
+   falls, and she speaks for the first time. The patrol's gaze is
+   the threat: if he looks at you clearly for ~2.5s (1.8s hard), he
+   takes you. Ah Chung gets trapped in the security room a second
+   time; a firecracker (or the music box) lures HE away, and the
+   maintenance ladder — the chapter's shortcut — is the way down. */
+let liftRideT = 0, liftBlackout = false;
+let piano2Mode = false, piano2T = 0;
+function startLiftRide(){
+  liftRideT = 0.001; liftBlackout = false;
+  showToast('升降機門閂上……「叮」一聲，向上行。', 2600);
+}
+function hePatrolList(){
+  const list = [{ f:4, x:5, y:10 }, { f:4, x:35, y:10 }];
+  if(prog.chungTrapped2 && !prog.heLured) list.push({ f:0, x:13, y:17, pause:8 });
+  return list;
+}
+function hePatrolStart(){
+  if(HE.patrol) return;
+  HE.patrol = true; HE.active = true; HE.f = 4;
+  HE.x = 34.5*TILE; HE.y = 10.5*TILE; HE.t = 0; HE.awayT = 0; HE.lit = false;
+  HE.wp = 0; HE.gaze = 0; HE.lureT = 0; HE.pauseT = 0; HE.fadeT = 0;
+  prog.hePatrol = true;
+  showToast('走廊盡頭……有個身影，開始行喇。佢唔再企定定——佢巡緊樓。', 3600);
+}
+function heLure(f, tx, ty){
+  // A bang (firecracker) or the music box pulls HIM toward the noise.
+  // If he was standing guard outside the security room, the lure
+  // breaks the guard — that is how Ah Chung gets rescued.
+  if(!HE.patrol || !HE.active) return false;
+  const d = Math.hypot((tx+0.5)*TILE-HE.x, (ty+0.5)*TILE-HE.y)/TILE;
+  if(d > 14) return false;
+  HE.lureT = 6; HE.lureTarget = { f, tx, ty }; HE.gaze = 0;
+  if(prog.chungTrapped2 && !prog.heLured && HE.f===0
+     && Math.hypot(HE.x-13.5*TILE, HE.y-17.5*TILE)/TILE < 5){
+    prog.heLured = true; saveGame();
+    showToast('「佢」聽到聲，行開咗——保安室門口，空咗。', 3000);
+  }
+  return true;
+}
+function reassemblePhoto(){
+  prog.photoDone = true; saveGame();
+  readNote('lamface', ()=>{
+    // Step 23: the whole wall comes down; she takes the photo and speaks.
+    prog.wallFell = true;
+    hePatrolStart();
+    ghost.f = 4; ghost.x = 24.5*TILE; ghost.y = 13.5*TILE;
+    ghost.mode = 'sighting'; ghost.path = []; ghost.trail = [];
+    sndSting(); saveGame();
+    readNote('lamspeak', ()=>{
+      // She withdraws; the walkie crackles — Ah Chung is trapped (step 24).
+      ghost.f = 0; ghost.x = 33.5*TILE; ghost.y = 16.5*TILE;
+      ghost.mode = 'patrol'; ghost.wpIndex = 0; ghost._enRoute = false; ghost.path = [];
+      prog.lamSpoke = true; prog.chungTrapped2 = true;
+      prog.ladderOpen = true; prog.cctv2Shown = true;
+      saveGame();
+      readNote('cctv2', ()=>{
+        showToast('🪜 維修梯開咗 — 3/F 東邊盡頭，直落 1/F', 3200);
+      });
+    });
+  });
+}
+function openPiano2(){
+  piano2Mode = true; pianoProg = 0; piano2T = 0;
+  state.mode = 'piano'; updatePianoUI();
+  document.getElementById('pianoOverlay').classList.remove('hidden');
+}
+function bassHand(){
+  // The second hand on the bass side: a low note + the lowest key flashes.
+  blip(PIANO_FREQS[0]/2, 0.5, 'triangle', 0.12);
+  const kids = document.getElementById('pianoKeys').children;
+  if(kids && kids[0]){ kids[0].classList.add('hit'); setTimeout(()=>kids[0].classList.remove('hit'), 220); }
+}
+function piano2ProgReset(){
+  pianoProg = 0; piano2T = 0; updatePianoUI();
+  showToast('你停低咗——低音嗰邊隻手都停埋。由頭彈過。', 3000);
+}
+function updateHePatrol(dt){
+  heDrainActive = HE.fadeT>0 ? false : heLitNow();
+  if(HE.fadeT > 0){
+    HE.fadeT -= dt;
+    if(HE.lureT > 0) HE.lureT -= dt;
+    if(HE.fadeT <= 0){
+      HE.f = HE._toF; HE.x = (HE._toX+0.5)*TILE; HE.y = (HE._toY+0.5)*TILE;
+      if(HE._fadeKind === 'wp'){
+        const list = hePatrolList();
+        const wp = list[HE.wp % list.length];
+        HE.pauseT = wp.pause || 0;
+        HE.wp = (HE.wp+1) % list.length;
+      } else if(HE.lureT <= 0) HE.lureTarget = null;
+    }
+    return;
+  }
+  if(HE.lureT > 0){
+    HE.lureT -= dt;
+    const lt = HE.lureTarget;
+    if(lt){
+      if(lt.f === HE.f){
+        const txp=(lt.tx+0.5)*TILE, typ=(lt.ty+0.5)*TILE;
+        const dx=txp-HE.x, dy=typ-HE.y, d=Math.hypot(dx,dy);
+        if(d > 6){ HE.x += dx/d*70*dt; HE.y += dy/d*70*dt; }
+      } else {
+        HE._toF = lt.f; HE._toX = lt.tx; HE._toY = lt.ty;
+        HE.fadeT = 0.8; HE._fadeKind = 'lure';
+      }
+    }
+    if(HE.lureT <= 0) HE.lureTarget = null;
+    return; // lured: no gaze while he walks to the noise
+  }
+  if(HE.pauseT > 0){ HE.pauseT -= dt; }
+  else {
+    const list = hePatrolList();
+    if(HE.wp >= list.length) HE.wp = 0;
+    const wp = list[HE.wp];
+    if(wp.f !== HE.f){
+      HE._toF = wp.f; HE._toX = wp.x; HE._toY = wp.y;
+      HE.fadeT = 1.2; HE._fadeKind = 'wp';
+      return; // arrival (pause + advance) happens when the fade completes
+    }
+    const txp = (wp.x+0.5)*TILE, typ = (wp.y+0.5)*TILE;
+    const dx = txp-HE.x, dy = typ-HE.y, d = Math.hypot(dx,dy);
+    const sp = gameMode==='hard' ? 70 : 55;
+    if(d < 8){
+      HE.pauseT = wp.pause || 0;
+      HE.wp = (HE.wp+1) % list.length;
+    } else {
+      HE.x += dx/d*sp*dt; HE.y += dy/d*sp*dt;
+    }
+  }
+  // Gaze: he looks at you clearly — and the rule says that is how he
+  // takes you. Break line of sight, hide, or get out of range and the
+  // gaze drains away again.
+  const gazeLim = gameMode==='hard' ? 1.8 : 2.5;
+  if(HE.f===player.f && !player.hidden && !HE.fadeT){
+    const dd = Math.hypot(HE.x-player.x, HE.y-player.y)/TILE;
+    const pt = tileOf(player);
+    const ht = { x:Math.floor(HE.x/TILE), y:Math.floor(HE.y/TILE) };
+    if(dd < 6 && losClear(player.f, pt.tx, pt.ty, ht.x, ht.y)){
+      HE.gaze += dt;
+      if(HE.gaze > 1 && !HE._gazeWarned){
+        HE._gazeWarned = true;
+        showToast('佢望住你——唔可以俾佢睇清你塊面！匿埋或者行開！', 3000);
+      }
+      if(HE.gaze >= gazeLim){
+        HE.gaze = 0;
+        onCaught();
+        return;
+      }
+    } else {
+      HE.gaze = Math.max(0, HE.gaze - dt*2);
+      if(HE.gaze < 0.5) HE._gazeWarned = false;
+    }
+  } else {
+    HE.gaze = Math.max(0, HE.gaze - dt*2);
+    if(HE.gaze < 0.5) HE._gazeWarned = false;
+  }
+}
+function updateCh4(dt){
+  // Step 19: the scripted lift ride.
+  if(liftRideT > 0){
+    liftRideT += dt;
+    if(liftRideT >= 1.0 && !liftBlackout){
+      liftBlackout = true;
+      HE.active = true; HE.f = 0; HE.x = 20.5*TILE; HE.y = 17.5*TILE;
+      HE.t = 0; HE.awayT = 0; HE.lit = false;
+      ghost.f = 0; ghost.x = 20.5*TILE; ghost.y = 14.5*TILE;
+      ghost.mode = 'sighting'; ghost.path = []; ghost.trail = [];
+      sndSting();
+      showToast('「啪」——升降機入面啲燈熄晒。門外面，企住一個好高嘅身影……但門口，有人頂住道門，唔俾佢入嚟。', 4200);
+    }
+    if(liftRideT >= 4.5){
+      liftRideT = 0; liftBlackout = false;
+      despawnHe(true);
+      ghost.f = 0; ghost.x = 33.5*TILE; ghost.y = 16.5*TILE;
+      ghost.mode = 'patrol'; ghost.wpIndex = 0; ghost._enRoute = false; ghost.path = [];
+      player.f = 4; player.x = 20.5*TILE; player.y = 14.5*TILE;
+      lastRoom = null;
+      prog.liftRideDone = true; prog.ch4Entered = true;
+      sndUnlock(); saveGame();
+      showToast('「叮」——3/F。上面黑過下面好多，空氣有陣舊味。', 3200);
+      if(gameMode==='hard') hePatrolStart(); // hard: he is already upgraded
+    }
+    return;
+  }
+  // NOTE: no updateHePatrol call here — updateHe() already runs it every
+  // frame when HE.patrol is set. Calling it here too ran the patrol at 2x
+  // speed (gaze caught in ~1.25s instead of 2.5s, fades finished in half
+  // the time) and let HE fade off the security-room door before a thrown
+  // firecracker's bang could lure him (step 24 broke).
+}
+
 function update(dt){
   if(bumpCooldown>0) bumpCooldown-=dt;
   if(stairCooldown>0) stairCooldown-=dt;
@@ -4566,6 +4963,7 @@ function update(dt){
   updatePlayer(dt);
   updateCh2(dt);
   updateCh3(dt);
+  updateCh4(dt);
   updateGhost(dt);
 }
 let lastTs=0;
@@ -4576,6 +4974,13 @@ function frame(ts){
   if(state.mode==='playing' && !state.paused && !state.rotatePaused){
     state.time+=dt;
     update(dt);
+  }
+  // Chapter 4 duet: the second hand waits for no one — stop for 5s and
+  // the duet breaks (progress resets). Runs in frame(), not update(),
+  // because update() only ticks while mode==='playing'.
+  if(state.mode==='piano' && piano2Mode && pianoProg>0){
+    piano2T+=dt;
+    if(piano2T>5) piano2ProgReset();
   }
   render();
   if(state.mapOpen) drawMap(); // keep the marker blinking / pin pulsing
@@ -4681,6 +5086,9 @@ const NS = {
     else if(kind==='chapter2'){ prog.chapter=2; prog.ch1Done=true; }
     else if(kind==='tape'){ inv.tape=true; }
     else if(kind==='chapter3'){ prog.chapter=3; prog.ch1Done=true; prog.ch2Done=true; }
+    else if(kind==='chapter4'){ prog.chapter=4; prog.ch1Done=true; prog.ch2Done=true; prog.ch3Done=true; prog.liftOpen=true; prog.freightOpen=true; }
+    else if(kind==='fragment'){ inv.fragments=4; for(const p of PICKUPS) if(p.kind==='fragment') p.taken=true; }
+    else if(kind==='cracker'){ inv.crackers++; }
   },
   /* Extended Cut hooks */
   get DESK_CODE(){ return RUN.deskCode; },
@@ -4696,7 +5104,16 @@ const NS = {
   get heActive(){ return HE.active; },
   get paActive(){ return paActive; },
   get escortMode(){ return ghost.mode; },
-  crankActive, updateCh3,
+  crankActive, updateCh3, updateCh4, startLiftRide, hePatrolStart, heLure, reassemblePhoto,
+  get hePatrol(){ return { active:HE.patrol, f:HE.f, x:HE.x, y:HE.y, gaze:HE.gaze, wp:HE.wp,
+    lureT:HE.lureT, guard:prog.chungTrapped2 && !prog.heLured }; },
+  get liftRide(){ return { t:liftRideT, blackout:liftBlackout, done:prog.liftRideDone }; },
+  get piano2(){ return { mode:piano2Mode, prog:pianoProg, t:piano2T, solved:prog.piano2Solved }; },
+  get fragments(){ return PICKUPS.filter(p=>p.kind==='fragment').map(p=>({id:p.id,f:p.f,x:p.x,y:p.y,taken:p.taken})); },
+  setHePos(f,x,y){ HE.f=f; HE.x=x; HE.y=y; },
+  setHeWp(w){ HE.wp=w; },
+  setGhostMode(m){ ghost.mode=m; ghost.path=[]; ghost.pathI=0; },
+  setClock(m){ clockMin=m; },
   get kit(){ return { active:KIT.active, f:KIT.f, x:KIT.x, y:KIT.y,
     seen:prog.kitSeen, drained:prog.kitDrained, cranked:prog.cranked }; },
   get crankT(){ return crankT; },
