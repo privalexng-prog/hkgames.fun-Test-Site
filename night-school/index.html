@@ -1165,7 +1165,24 @@ function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:
   photoRevealed:false, heFinale:false, doorBlock1:false, doorBlock2:false,
   chungGateMsg:false, ch5Done:false }; }
 inv = freshInv(); prog = freshProg();
+/* Failsafe (Ch4 step 24): a spare cracker in the entrance hall. */
+function ensureRescueSpare(){
+  if(!prog.chungTrapped2 || prog.chungFreed2) return null;
+  if(inv.crackers>0 || inv.musicBox || musicBoxEnt) return PICKUPS.find(p=>p.id==='crackerSafe' && !p.taken) || null;
+  const c3=PICKUPS.find(p=>p.id==='cracker3');
+  if(c3 && !c3.taken) return null;
+  const mb=PICKUPS.find(p=>p.id==='musicbox');
+  if(mb && !mb.taken) return null;
+  let sp=PICKUPS.find(p=>p.id==='crackerSafe');
+  if(!sp){
+    sp={ id:'crackerSafe', f:0, x:5, y:18, kind:'cracker', name:'爆竹', taken:false };
+    PICKUPS.push(sp);
+    showToast('大堂西邊……有串爆竹跌咗喺地下。', 3600);
+  }
+  return sp.taken ? null : sp;
+}
 function getObjective(){
+  ensureRescueSpare();
   if(state.ending) return '完';
   if(inv.gateKey) return prog.badgeHung
     ? '目標：跑去地下大閘 — 逃出夜校！'
@@ -1213,9 +1230,12 @@ function getObjective(){
   if(inv.fragments<4) return '目標：3/F 舊課室 — 搜 3A–3D，執齊 4 塊相碎片（'+inv.fragments+'/4）';
   if(!prog.piano2Solved) return '目標：舊音樂室 — 彈返第一章嗰首旋律，低音有另一隻手陪你，唔可以停';
   if(!prog.photoDone) return '目標：相片房 — 用 4 塊碎片砌返阿琳張相';
-  if(!prog.chungFreed2) return inv.crackers>0
-    ? '目標：落去 G/F 保安室 — 用爆竹引開門口嗰個，救返阿聰'
-    : '目標：搵返爆竹或者音樂盒 — 引開保安室門口嗰個';
+  if(!prog.chungFreed2){
+    if(inv.crackers>0 || inv.musicBox) return '目標：落去 G/F 保安室 — 用爆竹引開門口嗰個，救返阿聰';
+    const sp=ensureRescueSpare();
+    if(sp) return '目標：大堂 — 執返串爆竹，引開保安室門口嗰個';
+    return '目標：搵返爆竹或者音樂盒 — 引開保安室門口嗰個';
+  }
   // ---- Chapter 5: 掛章．逃出 (steps 25-30) ----
   if(!prog.hallKeyGot && !prog.hallKeyUsed) return '目標：校務處 — 禮堂門又鎖死咗，去校務處枱面攞後門鎖匙';
   if(!prog.hallUnlocked) return '目標：禮堂 — 用後門鎖匙開返禮堂門';
@@ -1725,6 +1745,8 @@ function objectiveTarget(){
       if(c3 && !c3.taken) return { f:c3.f, x:c3.x, y:c3.y };    // 舊音樂室 · 爆竹
       const mb=PICKUPS.find(p=>p.id==='musicbox');
       if(mb && !mb.taken) return { f:mb.f, x:mb.x, y:mb.y };    // 音樂室 · 音樂盒
+      const sp=ensureRescueSpare();
+      if(sp) return { f:sp.f, x:sp.x, y:sp.y };                 // 大堂 · 後備爆竹
     }
     return { f:0, x:13, y:20 };                                 // 保安室 CCTV · 阿聰
   }
@@ -5377,6 +5399,7 @@ const NS = {
   get bottlesOpen(){ return state.mode==='bottles'; },
   openSOS, closeSOS, sosDown, sosUp, SOS_SEQ,
   completeChapter, clockText, startSighting,
+  getObjective,
   get heActive(){ return HE.active; },
   get paActive(){ return paActive; },
   get escortMode(){ return ghost.mode; },
