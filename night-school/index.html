@@ -1179,6 +1179,10 @@ function ensureRescueSpare(){
     PICKUPS.push(sp);
     showToast('大堂西邊……有串爆竹跌咗喺地下。', 3600);
   }
+  else if(sp.taken){
+    sp.taken=false;
+    showToast('大堂西邊……又有串爆竹跌咗喺地下。', 3600);
+  }
   return sp.taken ? null : sp;
 }
 function getObjective(){
