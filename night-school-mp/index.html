@@ -6003,7 +6003,9 @@ function mpChungWatch(){
 
 /* ---------------- HOST: snapshot build ---------------- */
 function mpPlayerLine(pid){
-  const e=mpHostEntOf(pid), mi=NSMP.mpInv[pid]||{crackers:0,musicBox:false,batteries:0};
+  const e=mpHostEntOf(pid);
+  if(!e) return null;
+  const mi=NSMP.mpInv[pid]||{crackers:0,musicBox:false,batteries:0};
   return { pid, f:e.f, x:Math.round(e.x*10)/10, y:Math.round(e.y*10)/10, dir:e.dir,
     mv:e.moving?1:0, run:e.running?1:0, hid:e.hidden?1:0,
     lk:e.hiddenLocker? [e.hiddenLocker.f, e.hiddenLocker.x, e.hiddenLocker.y] : null,
@@ -6028,7 +6030,7 @@ function mpBroadcastSnapshot(){
   NSMP.objText=getObjective();
   mpSend({ type:'state', state:{
     seq:NSMP.seq, ts:performance.now(),
-    players:NSMP.roster.filter(r=>r.conn||r.pid===NSMP.pid).map(r=>mpPlayerLine(r.pid)),
+    players:NSMP.roster.filter(r=>r.conn||r.pid===NSMP.pid).map(r=>mpPlayerLine(r.pid)).filter(Boolean),
     ghost:{ f:ghost.f, x:ghost.x, y:ghost.y, dir:ghost.dir, mode:ghost.mode },
     he:{ a:HE.active?1:0, p:HE.patrol?1:0, f:HE.f, x:HE.x, y:HE.y, gaze:HE.gaze||0 },
     lam:{ a:lamStu.active?1:0, f:lamStu.f, x:lamStu.x, y:lamStu.y },
@@ -6338,7 +6340,7 @@ function mpOnMessage(m){
     return;
   }
   if(m.type==='toast'){ showToast(m.msg, m.ms||2600); return; }
-  if(m.type==='ping2'){
+  if(m.type==='ping2' && NSMP.role!=='host'){
     if(m.pid && m.pid!==NSMP.pid) NSMP.pings[m.pid]={ n:m.n, until:NSMP.time+2.2 };
     return;
   }
@@ -6359,12 +6361,16 @@ function mpOnMessage(m){
       if(slot){
         const oldPid=slot.pid;
         slot.pid=m.pid; slot.conn=true;
-        NSMP.ents[m.pid]=NSMP.ents[oldPid]; delete NSMP.ents[oldPid];
-        if(NSMP.ents[m.pid]) NSMP.ents[m.pid].pid=m.pid;
+        let ent=NSMP.ents[oldPid];                       // (the ent was deleted when they dropped)
+        if(!ent) ent={ pid:m.pid, x:player.x+24, y:player.y, f:player.f, dir:'down',
+          moving:false, running:false, walkPhase:0, hidden:false, hiddenLocker:null,
+          speedWalk:150, speedRun:225, gaze:0 };
+        ent.pid=m.pid; ent.x=player.x+24; ent.y=player.y; ent.f=player.f;
+        ent.hidden=false; ent.hiddenLocker=null;
+        NSMP.ents[m.pid]=ent; delete NSMP.ents[oldPid];
         NSMP.mpInv[m.pid]=NSMP.mpInv[oldPid]||{ crackers:0, musicBox:false, batteries:1, looted:new Set() };
         delete NSMP.mpInv[oldPid];
         NSMP.pstat[m.pid]=NSMP.pstat[oldPid]||{ down:false, esc:false }; delete NSMP.pstat[oldPid];
-        if(NSMP.ents[m.pid]){ const hp=player; NSMP.ents[m.pid].x=hp.x+24; NSMP.ents[m.pid].y=hp.y; NSMP.ents[m.pid].f=hp.f; }
         let save=null; try{ save=snapshot(); delete save.battery; delete save.survived; }catch(e){}
         privMsg(m.pid, { kind:'start', players:NSMP.roster, seed:NSMP.seed, chapter:prog.chapter,
           mode:gameMode, cont:true, save });
