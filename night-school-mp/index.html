@@ -5577,6 +5577,12 @@ NSMP.swapToast=function(msg, ms){
   finally{ NSMP._swapBypass=false; }
 };
 NSMP.swapNote=function(id){
+  // mirror the SP readNote side effect: reading a lore note registers it
+  // (the diary is what teaches the piano melody — a guest reading it must
+  // teach the whole party, exactly as if the host had read it)
+  if(typeof loreList==='function' && loreList().includes(id) && !prog.notes.has(id)){
+    prog.notes.add(id); saveGame();
+  }
   const n=(typeof NOTES!=='undefined') ? NOTES[id] : null;
   privMsg(NSMP.swapPid, { kind:'note', id, title:n? (n.title||'') : '', body:n? (n.body||'') : '' });
 };
@@ -5708,12 +5714,14 @@ function mpResolveEscape(pid, via, spKind){
   const downedLeft=living.filter(r=>mpIsDown(r.pid));
   const stillInside=living.filter(r=>!mpIsDown(r.pid));
   let myKind;
-  if(via==='rescue') myKind='rescue';
-  else if(stillInside.length===0 && downedLeft.length===0) myKind = prog.badgeHung ? 'true' : 'normal';
-  else myKind='solo';
-  NSMP.results[pid]={ kind:myKind };
+  if(via==='rescue'){ myKind='rescue'; NSMP.results[pid]={ kind:myKind }; }
+  else if(stillInside.length===0 && downedLeft.length===0){ myKind = prog.badgeHung ? 'true' : 'normal'; NSMP.results[pid]={ kind:myKind }; }
+  else { myKind='solo'; NSMP.results[pid]={ kind:'solo', prov:true }; }   // provisional: upgraded if everyone gets out
   if(stillInside.length===0){
     for(const r of downedLeft) NSMP.results[r.pid]={ kind:'caught' };
+    if(downedLeft.length===0)
+      for(const pid2 in NSMP.results)
+        if(NSMP.results[pid2].prov) NSMP.results[pid2]={ kind: prog.badgeHung ? 'true' : 'normal' };
     mpEndRun();
   } else {
     mpBroadcastToast('🚪 「'+mpPlayerName(pid)+'」逃出咗！仲有 '+stillInside.length+' 人喺入面…', 3200);
@@ -5732,6 +5740,7 @@ function mpEndRun(){
   if(NSMP.phase==='over') return;
   NSMP.phase='over';
   for(const r of NSMP.roster) if(!NSMP.results[r.pid]) NSMP.results[r.pid]={ kind: mpIsDown(r.pid)? 'caught':'solo' };
+  for(const k in NSMP.results) delete NSMP.results[k].prov;
   const anyEscape=Object.values(NSMP.results).some(r=>r.kind==='true'||r.kind==='normal'||r.kind==='rescue'||r.kind==='solo');
   if(anyEscape && !meta.unlockedHard){ meta.unlockedHard=true; saveMeta(); }
   try{ clearSave(); }catch(e){}
@@ -5910,10 +5919,10 @@ function mpHostTick(dt){
   }
   if(worldLive){
     mpGhostLayer(dt);
-    mpDuetWatch(dt);
     mpChungWatch();
     if(mpIsDown(NSMP.pid)) battery=0; else battery=Math.max(battery, 12);  // co-op floor: never fully dark
   }
+  if(piano2Mode) mpDuetWatch(dt);   // the duet UI runs while mode==='piano', outside the world sim
   // snapshots at 20 Hz
   NSMP.snapT+=dt;
   if(NSMP.snapT>=0.05){ NSMP.snapT=0; mpBroadcastSnapshot(); }
