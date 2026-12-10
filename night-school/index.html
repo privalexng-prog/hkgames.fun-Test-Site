@@ -82,7 +82,7 @@
   #notePaper p { font-size:17px; line-height:1.9; white-space:pre-wrap; }
   #notePaper .closehint { margin-top:16px; font-size:12px; color:#8a744a; text-align:center; letter-spacing:2px; }
   /* caught overlay */
-  #caughtOverlay { background:#000; z-index:80; opacity:0; pointer-events:none; transition:opacity .25s; } // patch 109: instant dismiss, no 1.1s fade
+  #caughtOverlay { background:#000; z-index:80; opacity:0; pointer-events:none; transition:opacity .25s; } /* patch 109: instant dismiss, no 1.1s fade */
   #caughtOverlay.show { opacity:1; pointer-events:auto; }
   #caughtOverlay p { font-size:clamp(17px,4vw,24px); color:#cfc9b8; letter-spacing:3px; line-height:2.1; }
   #caughtOverlay .sub { color:#767c99; font-size:.62em; letter-spacing:2px; }
@@ -1034,7 +1034,7 @@ const LIGHTS = [
   { f:1, x:6,  y:8,  r:60, type:'exit' },  // classroom door
   { f:1, x:20, y:8,  r:60, type:'exit' },  // library door
   { f:1, x:33, y:12, r:60, type:'exit' },  // toilets door
-  { f:1, x:19, y:12, r:60, type:'exit' },  // caretaker closet door (patch 112)
+  { f:1, x:19, y:12, r:100, type:'exit' },  // caretaker closet door (patch 112, pool widened patch 117)
   { f:1, x:38, y:10, r:66, type:'exit' },  // stairs 1/F
   { f:1, x:22, y:10, r:144, type:'tube' }, // flickering tube, 1/F corridor
   { f:0, x:7,  y:8,  r:60, type:'exit' },  // canteen door
@@ -1615,6 +1615,9 @@ function setupTouch(){
   const btnE=document.getElementById('btnE');
   btnE.addEventListener('touchstart', e=>{ e.preventDefault();
     if(sosActive){ sosDown(); return; }
+    // (patch 116: the touch E button never handled a catch — tapping E
+    // after being caught did nothing. Same retry as the keyboard.)
+    if(state.mode==='caught'){ doRetryFromCaught(); return; }
     if(state.mode==='note') closeNote();
     else if(crankActive()){ touchEHold=true; }
     else interactQueued=true; }, {passive:false});
@@ -4702,6 +4705,16 @@ function render(){
     if(state.finale && !(L.f===0&&L.y===20)) continue;
     const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY-14;
     if(sx<-30||sy<-30||sx>VW+30||sy>VH+30) continue;
+    // (patch 117: the caretaker closet door gets a GREEN sign, not
+    // the red EXIT every other door has — it is the only door whose
+    // whole point is a pickup (the torch), and in the dark it read
+    // as wall. Green = go in here.)
+    if(L.f===1 && L.x===19 && L.y===12){
+      ctx.fillStyle='#0d3d16'; ctx.fillRect(sx-19,sy-6,38,12);
+      ctx.fillStyle='#3ddc5a'; ctx.font='bold 8px monospace'; ctx.textAlign='center';
+      ctx.fillText('儲物室',sx,sy+3);
+      continue;
+    }
     ctx.fillStyle='#3d0a0e'; ctx.fillRect(sx-13,sy-6,26,12);
     ctx.fillStyle='#ff3b46'; ctx.font='bold 8px monospace'; ctx.textAlign='center';
     ctx.fillText('EXIT',sx,sy+3);
@@ -4763,11 +4776,27 @@ function render(){
       // PROP scenery (e.g. student desks) no longer glows; open DOOR
       // tiles do, so unmarked doors like the caretaker closet read as
       // doors in the dark instead of wall.
-      if(t===T.LOCKER||t===T.GATE||t===T.DOOR_LOCKED||t===T.DOOR) mark(x,y);
+      if(t===T.LOCKER||t===T.GATE||t===T.DOOR_LOCKED) mark(x,y);
       else if(t===T.PROP){
         const p=PROPS[player.f+','+x+','+y];
         if(p && propInteractable(p)) mark(x,y);
       }
+    }
+    // (patch 117: open doors get a BRIGHT outline out to 5 tiles — the
+    // faint 3-tile edge was invisible from the corridor, so the closet
+    // door read as wall until the player stood on top of it. DOOR tiles
+    // are handled here now, not in the faint loop above.)
+    const markDoor=(x,y)=>{
+      if(currentPrompt && currentPrompt.x===x && currentPrompt.y===y) return;
+      const sx=x*TILE-camX, sy=y*TILE-camY;
+      if(sx<-TILE||sy<-TILE||sx>VW||sy>VH) return;
+      ctx.strokeStyle='rgba(255,233,168,0.55)'; ctx.lineWidth=2;
+      ctx.strokeRect(sx+2, sy+2, TILE-4, TILE-4);
+      ctx.lineWidth=1;
+    };
+    for(let y=py0-5;y<=py0+5;y++) for(let x=px0-5;x<=px0+5;x++){
+      if(Math.hypot(x+0.5-player.x/TILE, y+0.5-player.y/TILE)>5) continue;
+      if(tileAt(player.f,x,y)===T.DOOR) markDoor(x,y);
     }
     for(const p of PICKUPS){
       if(p.taken||p.dormant||p.f!==player.f) continue;
@@ -4779,6 +4808,21 @@ function render(){
     }
   }
   drawHUD();
+  // Caught fallback (patch 116): the caught screen is a DOM overlay,
+  // but one bad CSS token once hid it entirely while the game sat
+  // frozen in mode 'caught' — indistinguishable from a soft-lock.
+  // Draw the same message on the canvas too, so the player always
+  // sees why the game stopped and what to press, even if the overlay
+  // ever fails again. (Drawn after the HUD so it covers everything.)
+  if(state.mode==='caught'){
+    ctx.fillStyle='#000'; ctx.fillRect(0,0,VW,VH);
+    ctx.fillStyle='#cfc9b8'; ctx.font='24px "PingFang HK","Microsoft JhengHei",sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('你俾佢捉到喇……', VW/2, VH/2-30);
+    ctx.font='15px "PingFang HK","Microsoft JhengHei",sans-serif';
+    ctx.fillStyle='#767c99';
+    ctx.fillText('撳 E 或者㩒「再入夜校」繼續', VW/2, VH/2+8);
+  }
 }
 function drawHUD(){
   if(state.mode==='title') return;
