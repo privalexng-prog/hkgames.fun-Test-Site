@@ -1034,6 +1034,7 @@ const LIGHTS = [
   { f:1, x:6,  y:8,  r:60, type:'exit' },  // classroom door
   { f:1, x:20, y:8,  r:60, type:'exit' },  // library door
   { f:1, x:33, y:12, r:60, type:'exit' },  // toilets door
+  { f:1, x:19, y:12, r:60, type:'exit' },  // caretaker closet door (patch 112)
   { f:1, x:38, y:10, r:66, type:'exit' },  // stairs 1/F
   { f:1, x:22, y:10, r:144, type:'tube' }, // flickering tube, 1/F corridor
   { f:0, x:7,  y:8,  r:60, type:'exit' },  // canteen door
@@ -3517,7 +3518,19 @@ function updateGhost(dt){
           setGhostPath(door.x, door.y, ghost.f);
         }
       }
-      followPath(dt, state.finale?GS.finaleChase:GS.chase);
+      const chased = followPath(dt, state.finale?GS.finaleChase:GS.chase);
+      // Close the last gap (patch 114): the path ends at the player's
+      // tile centre, up to ~34px from a player in the tile corner — so
+      // she used to hover there forever, looking stuck, while the catch
+      // needs <26px. Seen + path done => walk straight at the player.
+      if(chased && sees && !player.hidden && ghost.f===player.f){
+        const dd=Math.hypot(player.x-ghost.x, player.y-ghost.y);
+        if(dd>=26){
+          const sp=state.finale?GS.finaleChase:GS.chase;
+          ghost.x+=(player.x-ghost.x)/dd*sp*dt;
+          ghost.y+=(player.y-ghost.y)/dd*sp*dt;
+        }
+      }
       if(ghost.loseT>3){
         ghost.mode='investigate';
         if(ghost.lastSeen) setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
@@ -4746,7 +4759,15 @@ function render(){
     for(let y=py0-3;y<=py0+3;y++) for(let x=px0-3;x<=px0+3;x++){
       if(Math.hypot(x+0.5-player.x/TILE, y+0.5-player.y/TILE)>3) continue;
       const t=tileAt(player.f,x,y);
-      if(t===T.LOCKER||t===T.GATE||t===T.DOOR_LOCKED||t===T.PROP) mark(x,y);
+      // Outlines (patch 111): only things E can actually use. Plain
+      // PROP scenery (e.g. student desks) no longer glows; open DOOR
+      // tiles do, so unmarked doors like the caretaker closet read as
+      // doors in the dark instead of wall.
+      if(t===T.LOCKER||t===T.GATE||t===T.DOOR_LOCKED||t===T.DOOR) mark(x,y);
+      else if(t===T.PROP){
+        const p=PROPS[player.f+','+x+','+y];
+        if(p && propInteractable(p)) mark(x,y);
+      }
     }
     for(const p of PICKUPS){
       if(p.taken||p.dormant||p.f!==player.f) continue;
@@ -4801,11 +4822,8 @@ function drawHUD(){
     ctx.fillStyle='rgba(233,228,210,.9)';
     ctx.fillText('匿喺櫃入面… 撳 E 出嚟', VW/2, VH-26);
   }
-  if(state.paused){
-    ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,0,VW,VH);
-    ctx.fillStyle='#e9e4d2'; ctx.font='30px monospace'; ctx.textAlign='center';
-    ctx.fillText('暫 停  PAUSED', VW/2, VH/2);
-  }
+  // (patch 113: the old canvas "暫停 PAUSED" draw is gone — the HTML
+  // #pauseOverlay is the pause menu now, and it already dims the screen.)
 }
 /* Inventory bar: bottom-centre row on desktop; top-right vertical
    cluster in mobile landscape (proposal p.11). Icons are tiny pixel
