@@ -1682,12 +1682,13 @@ function showToast(msg, ms){
   toastTimer=setTimeout(()=>toastEl.classList.remove('show'), ms||2600);
 }
 const bannerEl=document.getElementById('banner');
-let bannerTimer=null, lastRoom=null;
+let bannerTimer=null, lastRoom=null, bannerRoom=null; // bannerRoom: the room the banner is currently showing (patch 121)
 function showBanner(room){
   bannerEl.innerHTML = room.zh + '<small>'+room.en+'</small>';
+  bannerRoom=room; // (patch 121)
   bannerEl.classList.add('show');
   clearTimeout(bannerTimer);
-  bannerTimer=setTimeout(()=>bannerEl.classList.remove('show'), 2100);
+  bannerTimer=setTimeout(()=>{ bannerEl.classList.remove('show'); bannerRoom=null; }, 2100);
 }
 const noteOverlay=document.getElementById('noteOverlay');
 let noteOnClose=null;
@@ -1715,6 +1716,8 @@ document.getElementById('btnRestart').addEventListener('click', ()=>{
   // dying and retrying — back to the classroom, chain progress kept.
   document.getElementById('pauseOverlay').classList.add('hidden');
   state.paused=false;
+  for(const k in keys) delete keys[k]; // (patch 120: drop any stuck keys)
+  clearPlayOverlays(); // (patch 122: no dialogue may leak into play)
   if(milestoneSnap) applySnapshot(milestoneSnap); else resetWorld();
   state.mode='playing';
   showToast('由上個存檔點重新開始', 2000);
@@ -1951,8 +1954,10 @@ function resetWorld(){
   paActive=false; paCountdown=-1; paIdx=0; paShown=0;
   document.getElementById('paOverlay').classList.add('hidden');
   lastRoom=null; currentPrompt=null;
+  bannerEl.classList.remove('show'); bannerRoom=null; // (patch 121: no stale room label survives a respawn)
 }
 function startPlaying(){
+  clearPlayOverlays(); // (patch 122: no dialogue may leak into play)
   document.getElementById('titleScreen').classList.add('hidden');
   document.getElementById('endOverlay').classList.add('hidden');
   state.mode='playing';
@@ -2373,6 +2378,21 @@ function advancePrologue(){
 }
 prologueOverlay.addEventListener('click', advancePrologue);
 
+// Clear every dialogue overlay when gameplay resumes (patch 122):
+// the prologue text used to persist in #prologueText, and the PA /
+// stinger / pause overlays could leak a stray '▶ 繼續' into the game
+// view. Called from startPlaying, the caught retry and the pause-menu
+// restart — never during the dialogue itself.
+function clearPlayOverlays(){
+  if(prologueTimer){ clearInterval(prologueTimer); prologueTimer=null; }
+  prologueActive=false; prologueTextEl.textContent='';
+  prologueOverlay.classList.add('hidden');
+  document.getElementById('paOverlay').classList.add('hidden');
+  document.getElementById('stingOverlay').classList.add('hidden');
+  document.getElementById('pauseOverlay').classList.add('hidden');
+  state.paused=false;
+}
+
 /* ---------------- Part 2 stingers ----------------
    After an escape's result screen, 繼續 plays a short per-ending
    scene, then a shared post-credits card teasing 《夜校 II》.
@@ -2448,6 +2468,9 @@ function boxHitsSolid(f, cx, cy){
   return null;
 }
 let bumpCooldown=0;
+// Wedge safety net (patch 120): last position whose collision box was
+// clear, and how long the player has held a key without moving.
+let lastGoodX=5.5*TILE, lastGoodY=4.5*TILE, stuckT=0, stuckPX=5.5*TILE, stuckPY=4.5*TILE;
 function moveEntity(ent, dx, dy, isPlayer){
   // axis-separated movement; returns the solid tile hit (if any)
   let hit=null;
@@ -2473,6 +2496,17 @@ function distTiles(a,b){
    One registry of everything E can touch. nearestInteractable() runs
    every frame and feeds BOTH doInteract() and the on-screen prompt
    (Alex's Phase 2 addition) — no interactable is silent.           */
+// Open-door labels (patch 118): every DOOR tile in the maps, so the
+// prompt can name the door the player is about to walk through.
+// (Locked doors are listed too — after unlocking they are DOOR tiles.)
+const DOOR_LABELS = {
+  '0,32,8':'校務處門', '0,5,12':'大堂門', '0,11,12':'大堂門', '0,7,8':'飯堂門', '0,20,8':'電機房門',
+  '0,24,12':'禮堂門', '0,33,12':'禮堂門',
+  '1,6,8':'課室門', '1,33,8':'音樂室門', '1,20,8':'圖書館門', '1,19,12':'儲物室門',
+  '1,33,12':'洗手間門', '1,7,12':'實驗室門', '1,10,14':'準備室門',
+  '3,6,8':'地庫門', '3,19,8':'檔案室門', '3,32,8':'B101 門', '3,6,12':'倉庫門', '3,19,12':'廚房門', '3,32,12':'泵房門',
+  '4,5,8':'3A 門', '4,15,8':'3B 門', '4,25,8':'3C 門', '4,34,8':'3D 門', '4,6,12':'舊音樂室門', '4,24,12':'相片房門',
+};
 let currentPrompt=null;
 function promptTargetValid(it){
   if(!it || player.hidden) return false;
@@ -2482,6 +2516,7 @@ function promptTargetValid(it){
     case 'locker': return tileAt(player.f,it.x,it.y)===T.LOCKER;
     case 'gate': return tileAt(player.f,it.x,it.y)===T.GATE;
     case 'lockeddoor': return tileAt(player.f,it.x,it.y)===T.DOOR_LOCKED;
+    case 'door': return tileAt(player.f,it.x,it.y)===T.DOOR;
     case 'exitlocker': return !!player.hiddenLocker;
     case 'pickup': { const p=PICKUPS.find(q=>q.id===it.pickup.id);
       return !!(p && !p.taken && !p.dormant && p.f===player.f); }
@@ -2520,6 +2555,12 @@ function nearestInteractable(){
     else if(t===T.DOOR_LOCKED){
       const d=lockedDoorAt(player.f,x,y);
       if(d) consider(x,y,{kind:'lockeddoor',door:d,label: inv[d.key]?'開'+d.label:d.label+'（鎖住）'});
+    }
+    else if(t===T.DOOR){
+      // Open doors (patch 118): no key needed, but no prompt either —
+      // that silence is what made the closet door read as locked.
+      const lbl=DOOR_LABELS[player.f+','+x+','+y];
+      if(lbl) consider(x,y,{kind:'door',label:'推開'+lbl});
     }
     else if(t===T.PROP){
       const p=PROPS[player.f+','+x+','+y];
@@ -2637,6 +2678,28 @@ function doInteract(){
       else { sndRattle(); showToast('大閘鎖住 — 需要大門鎖匙 🗝',2600); }
       break;
     case 'lockeddoor': tryUnlockDoor(it.door); break;
+    case 'door': {
+      // Walk through an open door (patch 118): snap to the door's
+      // centre line and step to the far side, so E opens the door
+      // even when the player is off-centre or the walk-in is finicky.
+      const ptx=Math.floor(player.x/TILE), pty=Math.floor(player.y/TILE);
+      let sx=Math.sign(it.x-ptx), sy=Math.sign(it.y-pty);
+      if(sx===0 && sy===0){ // standing on the door tile: use facing
+        sx = player.dir==='left'?-1 : player.dir==='right'?1 : 0;
+        sy = player.dir==='up'?-1 : player.dir==='down'?1 : 0;
+      } else if(sx!==0 && sy!==0){ // diagonal adjacency: follow facing
+        if(player.dir==='up'||player.dir==='down') sx=0; else sy=0;
+      }
+      const fx=it.x+sx, fy=it.y+sy;
+      if((sx||sy) && walkablePlayer(player.f,fx,fy)){
+        player.x=(fx+0.5)*TILE; player.y=(fy+0.5)*TILE;
+        player.dir = sy<0?'up' : sy>0?'down' : sx<0?'left' : 'right';
+        lastRoom=null; // force the room banner to refresh
+      } else {
+        player.x=(it.x+0.5)*TILE; // far side blocked: centre on the door
+      }
+      break;
+    }
     case 'desk':
       if(prog.deskOpen) showToast('教師枱抽屜 — 鎖匙已經拎咗');
       else openKeypad('desk');
@@ -3051,6 +3114,22 @@ function updatePlayer(dt){
       ghost.pathI=0;
     }
   }
+  // Wedge safety net (patch 120): see the declaration above.
+  // lastGood tracks every frame the box is clear, so the nudge target
+  // is never more than a few frames behind the player.
+  if(!boxHitsSolid(player.f, player.x, player.y)){ lastGoodX=player.x; lastGoodY=player.y; }
+  if(player.moving){
+    if(player.x===stuckPX && player.y===stuckPY) stuckT+=dt; else stuckT=0;
+    stuckPX=player.x; stuckPY=player.y;
+    if(stuckT>1.5){
+      const esc = !boxHitsSolid(player.f, player.x+2, player.y) || !boxHitsSolid(player.f, player.x-2, player.y)
+        || !boxHitsSolid(player.f, player.x, player.y+2) || !boxHitsSolid(player.f, player.x, player.y-2);
+      if(!esc){
+        player.x=lastGoodX; player.y=lastGoodY; stuckT=0;
+        showToast('你卡住咗——推返你出嚟', 2200);
+      } else stuckT=0;
+    }
+  } else stuckT=0;
   checkStairs(player, true);
   if(interactQueued){ interactQueued=false; doInteract(); }
   refreshPrompt();
@@ -3064,10 +3143,14 @@ function updatePlayer(dt){
       sndSting(); showToast('佢喺走廊盡頭——跑去大閘！', 2200);
     }
   }
-  // room banner
+  // Room banner (patch 121): the label must track the room the
+  // player is actually in — clear it in doorways / no-room tiles so a
+  // stale '4A 課室' never lingers into the corridor, and re-fire if
+  // the displayed room ever disagrees with the current one.
   const {tx,ty}=tileOf(player);
   const room=roomAt(player.f,tx,ty);
-  if(room && room!==lastRoom){ lastRoom=room; showBanner(room); }
+  if(room && (room!==lastRoom || bannerRoom!==room)){ lastRoom=room; showBanner(room); }
+  else if(!room && bannerRoom){ bannerEl.classList.remove('show'); clearTimeout(bannerTimer); bannerRoom=null; }
 }
 
 /* ---------------- noise system, distraction items & new scares ----------------
@@ -3517,8 +3600,16 @@ function updateGhost(dt){
         if(ghost.path.length===0 && ghost.lastSeen.f===ghost.f){
           // target unreachable (safe room): wait at ITS door instead —
           // toilets door (33,12) · caretaker closet door (19,12)
-          const door = ghost.lastSeen.x>=29 ? {x:33,y:12} : {x:19,y:12};
-          setGhostPath(door.x, door.y, ghost.f);
+          // (patch 119: the old test compared lastSeen.x in PIXELS
+          // against 29 TILES, so it almost always picked the toilets
+          // door even when the player was in the closet. Tile units.)
+          const door = Math.floor(ghost.lastSeen.x/TILE)>=29 ? {x:33,y:12} : {x:19,y:12};
+          // (patch 119: wait one tile OUT in the corridor, not ON the
+          // door — standing on the door tile caught the player the
+          // instant they stepped out, with no chance to react.)
+          const wait = {x:door.x, y:door.y-1};
+          if(walkableGhost(ghost.f, wait.x, wait.y)) setGhostPath(wait.x, wait.y, ghost.f);
+          else setGhostPath(door.x, door.y, ghost.f);
         }
       }
       const chased = followPath(dt, state.finale?GS.finaleChase:GS.chase);
@@ -3641,6 +3732,8 @@ function onCaught(){
 // crashed the headless harness, whose stub DOM has no .click().)
 function doRetryFromCaught(){
   document.getElementById('caughtOverlay').classList.remove('show');
+  for(const k in keys) delete keys[k]; // (patch 120: drop any stuck keys)
+  clearPlayOverlays(); // (patch 122: no dialogue may leak into play)
   // milestone restart: restore the last saved snapshot — back to the
   // classroom, but all chain progress up to that milestone is kept.
   if(milestoneSnap) applySnapshot(milestoneSnap); else resetWorld();
@@ -4862,9 +4955,11 @@ function drawHUD(){
   }
   drawInventory();
   if(player.hidden){
+    // (patch 123: VH-58 sits just above the inventory bar at VH-48 —
+    // the old VH-26 drew straight through the item slots.)
     ctx.font='15px "PingFang HK","Microsoft JhengHei",sans-serif';
     ctx.fillStyle='rgba(233,228,210,.9)';
-    ctx.fillText('匿喺櫃入面… 撳 E 出嚟', VW/2, VH-26);
+    ctx.fillText('匿喺櫃入面… 撳 E 出嚟', VW/2, VH-58);
   }
   // (patch 113: the old canvas "暫停 PAUSED" draw is gone — the HTML
   // #pauseOverlay is the pause menu now, and it already dims the screen.)
