@@ -810,6 +810,18 @@ function losClear(f,x0,y0,x1,y1){
   }
   return true;
 }
+// (patch 127: does the sight line pass through an open doorway? Same
+// sampling as losClear — endpoints excluded, so a player standing ON
+// a door tile is still visible.)
+function losThroughDoor(f,x0,y0,x1,y1){
+  let dx=x1-x0, dy=y1-y0;
+  const steps=Math.max(Math.abs(dx),Math.abs(dy))*2;
+  for(let i=1;i<steps;i++){
+    const x=Math.round(x0+dx*i/steps), y=Math.round(y0+dy*i/steps);
+    if(tileAt(f,x,y)===T.DOOR) return true;
+  }
+  return false;
+}
 
 /* ---------------- interactables, items, lights ---------------- */
 const PROPS = {
@@ -1955,6 +1967,7 @@ function resetWorld(){
   document.getElementById('paOverlay').classList.add('hidden');
   lastRoom=null; currentPrompt=null;
   bannerEl.classList.remove('show'); bannerRoom=null; // (patch 121: no stale room label survives a respawn)
+  wasOnDoor=false; // (patch 126: a stale true would swallow the first door crossing after a respawn)
 }
 function startPlaying(){
   clearPlayOverlays(); // (patch 122: no dialogue may leak into play)
@@ -2468,6 +2481,7 @@ function boxHitsSolid(f, cx, cy){
   return null;
 }
 let bumpCooldown=0;
+let wasOnDoor=false; // (patch 126: exit-grace door tracking — see below)
 // Wedge safety net (patch 120): last position whose collision box was
 // clear, and how long the player has held a key without moving.
 let lastGoodX=5.5*TILE, lastGoodY=4.5*TILE, stuckT=0, stuckPX=5.5*TILE, stuckPY=4.5*TILE;
@@ -2679,25 +2693,40 @@ function doInteract(){
       break;
     case 'lockeddoor': tryUnlockDoor(it.door); break;
     case 'door': {
-      // Walk through an open door (patch 118): snap to the door's
-      // centre line and step to the far side, so E opens the door
-      // even when the player is off-centre or the walk-in is finicky.
+      // (patch 124: the passage axis comes from the DOOR, not the
+      // player's facing — see the header above. The far side is the
+      // walkable neighbour on the opposite side from the player; if
+      // the player stands on the door tile, their sub-tile offset
+      // decides, with facing as the tiebreak along that axis only.)
       const ptx=Math.floor(player.x/TILE), pty=Math.floor(player.y/TILE);
-      let sx=Math.sign(it.x-ptx), sy=Math.sign(it.y-pty);
-      if(sx===0 && sy===0){ // standing on the door tile: use facing
-        sx = player.dir==='left'?-1 : player.dir==='right'?1 : 0;
-        sy = player.dir==='up'?-1 : player.dir==='down'?1 : 0;
-      } else if(sx!==0 && sy!==0){ // diagonal adjacency: follow facing
-        if(player.dir==='up'||player.dir==='down') sx=0; else sy=0;
+      const wE=walkablePlayer(player.f,it.x+1,it.y), wW=walkablePlayer(player.f,it.x-1,it.y);
+      const wN=walkablePlayer(player.f,it.x,it.y-1), wS=walkablePlayer(player.f,it.x,it.y+1);
+      let fx=it.x, fy=it.y, ok=false;
+      if(wE || wW){
+        if(ptx<it.x && wE){ fx=it.x+1; fy=it.y; ok=true; }
+        else if(ptx>it.x && wW){ fx=it.x-1; fy=it.y; ok=true; }
+        else if(ptx===it.x){
+          const east = player.x>(it.x+0.5)*TILE ? true : player.x<(it.x+0.5)*TILE ? false : player.dir==='right';
+          if(east && wE){ fx=it.x+1; fy=it.y; ok=true; }
+          else if(!east && wW){ fx=it.x-1; fy=it.y; ok=true; }
+        }
       }
-      const fx=it.x+sx, fy=it.y+sy;
-      if((sx||sy) && walkablePlayer(player.f,fx,fy)){
+      if(!ok && (wN || wS)){
+        if(pty<it.y && wS){ fx=it.x; fy=it.y+1; ok=true; }
+        else if(pty>it.y && wN){ fx=it.x; fy=it.y-1; ok=true; }
+        else if(pty===it.y){
+          const south = player.y>(it.y+0.5)*TILE ? true : player.y<(it.y+0.5)*TILE ? false : player.dir==='down';
+          if(south && wS){ fx=it.x; fy=it.y+1; ok=true; }
+          else if(!south && wN){ fx=it.x; fy=it.y-1; ok=true; }
+        }
+      }
+      if(ok){
         player.x=(fx+0.5)*TILE; player.y=(fy+0.5)*TILE;
-        player.dir = sy<0?'up' : sy>0?'down' : sx<0?'left' : 'right';
+        player.dir = fy<it.y?'up' : fy>it.y?'down' : fx<it.x?'left' : 'right';
         lastRoom=null; // force the room banner to refresh
-      } else {
-        player.x=(it.x+0.5)*TILE; // far side blocked: centre on the door
       }
+      // (no walkable far side: do nothing — the old fallback centred
+      // the player into the flanking wall tile and wedged them there.)
       break;
     }
     case 'desk':
@@ -3130,6 +3159,17 @@ function updatePlayer(dt){
       } else stuckT=0;
     }
   } else stuckT=0;
+  // Exit grace (patch 126): see the header above. Crossing onto a
+  // DOOR tile in Ch1 grants 2.5s of grace (the same graceT the respawn
+  // uses) — but never while she is already chasing.
+  {
+    const {tx:gtx, ty:gty}=tileOf(player);
+    const onDoor = tileAt(player.f, gtx, gty)===T.DOOR;
+    if(onDoor && !wasOnDoor && prog.chapter===1 && ghost.mode!=='chase' && state.mode==='playing'){
+      state.graceT = Math.max(state.graceT||0, 2.5);
+    }
+    wasOnDoor = onDoor;
+  }
   checkStairs(player, true);
   if(interactQueued){ interactQueued=false; doInteract(); }
   refreshPrompt();
@@ -3493,17 +3533,26 @@ function ghostSeesPlayer(){
   if(player.hidden || ghost.f!==player.f || ghost.mode==='gone' || ghost.mode==='sighting') return false;
   const d=distTiles(ghost,player);
   if(d>(prog.chapter===1?4:5)) return false; // Ch1: shorter sight (patch 101)
+  // (patch 127: Ch1 only — no spotting through an open doorway; see
+  // the header above. A chase already running is unaffected. NOTE:
+  // ghostTile() returns an ARRAY [tx,ty] — destructure it. The old
+  // gt.tx form was undefined, so losThroughDoor got NaN coords and its
+  // sampling loop never ran: the door check was a silent no-op.)
+  if(prog.chapter===1){
+    const [gtx0,gty0]=ghostTile(), pt0=tileOf(player);
+    if(losThroughDoor(ghost.f, gtx0, gty0, pt0.tx, pt0.ty)) return false;
+  }
   if(d<1.6) { // too close — she senses you regardless of facing
-    const gt=ghostTile(), pt=tileOf(player);
-    return losClear(ghost.f, gt.tx, gt.ty, pt.tx, pt.ty);
+    const [gtx,gty]=ghostTile(), pt=tileOf(player);
+    return losClear(ghost.f, gtx, gty, pt.tx, pt.ty);
   }
   const [fx,fy]=DIRV[ghost.dir];
   const vx=(player.x-ghost.x), vy=(player.y-ghost.y);
   const m=Math.hypot(vx,vy); if(m===0) return true;
   const dot=(vx*fx+vy*fy)/m;
   if(dot<0.42) return false; // ~65° half-angle cone
-  const gt=ghostTile(), pt=tileOf(player);
-  return losClear(ghost.f, gt.tx, gt.ty, pt.tx, pt.ty);
+  const [gtx,gty]=ghostTile(), pt=tileOf(player);
+  return losClear(ghost.f, gtx, gty, pt.tx, pt.ty);
 }
 function setGhostPath(tx,ty,tf){
   const [gx,gy]=ghostTile();
@@ -4955,11 +5004,13 @@ function drawHUD(){
   }
   drawInventory();
   if(player.hidden){
-    // (patch 123: VH-58 sits just above the inventory bar at VH-48 —
-    // the old VH-26 drew straight through the item slots.)
+    // (patch 125: above the DOM toast band, not just above the
+    // inventory bar — see the header. VH-0.12*VH-58 clears the toast
+    // top (~VH-0.12*VH-44) at every height and still clears the bar.)
+    const hidY = VH - Math.round(VH*0.12) - 58;
     ctx.font='15px "PingFang HK","Microsoft JhengHei",sans-serif';
     ctx.fillStyle='rgba(233,228,210,.9)';
-    ctx.fillText('匿喺櫃入面… 撳 E 出嚟', VW/2, VH-58);
+    ctx.fillText('匿喺櫃入面… 撳 E 出嚟', VW/2, hidY);
   }
   // (patch 113: the old canvas "暫停 PAUSED" draw is gone — the HTML
   // #pauseOverlay is the pause menu now, and it already dims the screen.)
