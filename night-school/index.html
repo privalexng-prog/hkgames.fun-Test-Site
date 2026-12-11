@@ -1239,7 +1239,7 @@ function getObjective(){
   if(!inv.torch) return '目標：去校工儲物室，執起手電筒';
   if(!prog.cabinetOpened) return '目標：圖書館 — 將 3 本書放返啱書架，開還書櫃';
   if(!prog.pianoSolved) return '目標：音樂室 — 睇練琴日記，彈返首旋律出嚟';
-  if(!prog.phoneGot) return '目標：音樂室 — 琴入面跌咗啲嘢出嚟，執返佢';
+  if(!prog.phoneGot) return '目標：音樂室 — 琴入面跌咗部舊電話出嚟，執返佢';
   if(!prog.badgeGot) return '目標：洗手間最後一格 — 水箱後面（要有螺絲批）';
   // ---- Chapter 2: 禮堂 (steps 6–12) ----
   if(!prog.cardGot) return inv.inhaler
@@ -1311,8 +1311,18 @@ function ghostSpeeds(){
   // Ch1 only (patch 101): her chase is a touch slower (195→~176) so
   // a player who reacts can reach a locker; Ch2+ speeds are untouched.
   const ch1 = prog.chapter===1 ? 0.9 : 1;
+  // (patch 131: Ch1 chase cap — see the header. At chainDone>=4 her
+  // chase (232+) outruns the player's sprint (225), so the straight
+  // east corridor to the east stairs was unwinnable once she was
+  // already chasing: no corner to break line of sight, lures ignored
+  // while she sees you, lockers unreachable. Capped below sprint
+  // (215) in normal-mode Ch1 only — she stays far faster than
+  // walking, and the escalation still applies up to the cap. Hard
+  // mode keeps its faster chase by design.)
+  let chaseSpd = ghost.speedChase*m*ch1;
+  if(prog.chapter===1 && gameMode!=='hard') chaseSpd = Math.min(chaseSpd, 215);
   return { patrol: ghost.speedPatrol*m, investigate: ghost.speedInvestigate*m,
-           chase: ghost.speedChase*m*ch1,
+           chase: chaseSpd,
            finalePatrol: 175*fb, finaleChase: 205*fb };
 }
 
@@ -1375,7 +1385,8 @@ function snapshot(){
     clockMin,
     taken:PICKUPS.filter(p=>p.taken).map(p=>p.id),
     dormant:PICKUPS.filter(p=>p.dormant).map(p=>p.id),
-    battery, survived:state.survived };
+    battery, survived:state.survived,
+    box: musicBoxEnt ? { f:musicBoxEnt.f, x:musicBoxEnt.x, y:musicBoxEnt.y, tx:musicBoxEnt.tx, ty:musicBoxEnt.ty, t:musicBoxEnt.t, ping:musicBoxEnt.ping } : null };
 }
 function saveGame(){
   milestoneSnap = snapshot();
@@ -1411,6 +1422,10 @@ function applySnapshot(s){
   for(const d of LOCKED_DOORS)
     if(prog[d.flag]) MAPS[d.f][d.y*MW+d.x]=T.DOOR;
   battery = s.battery; state.survived = s.survived||0;
+  // (patch 132: a placed music box survives a respawn — see the
+  // header. resetWorld() above cleared it; restore it here while
+  // its timer is still running. An expired box restores as nothing.)
+  musicBoxEnt = (s.box && s.box.t>0) ? { ...s.box } : null;
   if(typeof s.clockMin==='number') clockMin = s.clockMin;
   // Restoring the fuse-install milestone re-arms the PA beat on a
   // short timer (it hasn't happened yet in this timeline); a save
@@ -1434,6 +1449,12 @@ function applySnapshot(s){
   // where the photo still holds him for a breath.
   if(prog.heFinale){ HE.patrol=true; HE.active=true; HE.f=0;
     HE.x=33.5*TILE; HE.y=18.5*TILE; HE.heldT=6; HE.gaze=0; }
+  // (patch 133: respawn top-ups — see the header. Every respawn
+  // path runs applySnapshot, so the Ch1 cracker grant and the 0%
+  // battery mercy live here, not in doRetryFromCaught.)
+  state._topUpCracker=false; state._batteryMercy=false;
+  if(prog.chapter===1 && inv.crackers<=0){ inv.crackers=1; state._topUpCracker=true; }
+  if(battery<=0 && (inv.batteries||0)<=0 && !prog.kitDrained){ battery=25; state._batteryMercy=true; }
   milestoneSnap = snapshot();
   // Respawn grace (patch 100, extended by patch 130): after any
   // restart-from-milestone she cannot spot you for 6s (8s in Ch1),
@@ -1548,6 +1569,12 @@ addEventListener('keydown', e=>{
   // would re-click it. Hand the key to the game instead; see header.)
   if(e.target && e.target.tagName==='BUTTON' && e.target.blur) e.target.blur();
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  // (patch 136: the caught screen is the topmost modal — E (or Enter)
+  // retries from it no matter what else is showing. Before this, a
+  // stinger, prologue, PA line or the open map could swallow the
+  // first E after a catch, so the retry only worked on the second
+  // press.)
+  if(state.mode==='caught' && (e.key.toLowerCase()==='e' || e.key==='Enter')){ doRetryFromCaught(); return; }
   if(stingStage && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advanceStinger(); return; }
   if(prologueActive && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advancePrologue(); return; }
   if(paActive && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advancePA(); return; }
@@ -2177,7 +2204,7 @@ function pressPianoNote(i){
       setTimeout(()=>blip(784,0.45,'triangle',0.15),220);
       sndUnlock(); saveGame();
       { const ph=PICKUPS.find(p=>p.id==='oldphone'); if(ph) ph.dormant=false; }
-      showToast('彈啱晒 — 琴身入面「咚」一聲，有啲嘢跌咗落嚟……', 3400);
+      showToast('彈啱晒 — 琴身入面「咚」一聲，跌咗部舊電話出嚟……', 3400);
     }
   } else {
     pianoProg=0; updatePianoUI();
@@ -2498,6 +2525,7 @@ function boxHitsSolid(f, cx, cy){
 }
 let bumpCooldown=0;
 let wasOnDoor=false; // (patch 126: exit-grace door tracking — see below)
+let lastNonDoorRoom=null; // (patch 131: the room the player last stood in before stepping onto a door tile — see the exit-grace block.)
 // Wedge safety net (patch 120): last position whose collision box was
 // clear, and how long the player has held a key without moving.
 let lastGoodX=5.5*TILE, lastGoodY=4.5*TILE, stuckT=0, stuckPX=5.5*TILE, stuckPY=4.5*TILE;
@@ -3168,26 +3196,43 @@ function updatePlayer(dt){
   // lastGood tracks every frame the box is clear, so the nudge target
   // is never more than a few frames behind the player.
   if(!boxHitsSolid(player.f, player.x, player.y)){ lastGoodX=player.x; lastGoodY=player.y; }
-  if(player.moving){
-    if(player.x===stuckPX && player.y===stuckPY) stuckT+=dt; else stuckT=0;
-    stuckPX=player.x; stuckPY=player.y;
-    if(stuckT>1.5){
-      const esc = !boxHitsSolid(player.f, player.x+2, player.y) || !boxHitsSolid(player.f, player.x-2, player.y)
-        || !boxHitsSolid(player.f, player.x, player.y+2) || !boxHitsSolid(player.f, player.x, player.y-2);
-      if(!esc){
-        player.x=lastGoodX; player.y=lastGoodY; stuckT=0;
-        showToast('你卡住咗——推返你出嚟', 2200);
-      } else stuckT=0;
-    }
-  } else stuckT=0;
-  // Exit grace (patch 126): see the header above. Crossing onto a
-  // DOOR tile in Ch1 grants 2.5s of grace (the same graceT the respawn
-  // uses) — but never while she is already chasing.
+  // (patch 134: the net used to reset the moment no key was held, so
+  // a tap-only player — short presses with gaps between them — could
+  // never accumulate 1.5s and was never freed. Now the timer only
+  // resets when the player actually moves, and it decays slowly
+  // between taps instead of zeroing, so repeated blocked taps trip
+  // the net. Standing still never grows it.)
+  if(player.x===stuckPX && player.y===stuckPY){
+    if(player.moving) stuckT+=dt; else stuckT=Math.max(0, stuckT-dt*0.25);
+  } else { stuckT=0; stuckPX=player.x; stuckPY=player.y; }
+  if(stuckT>1.5){
+    const esc = !boxHitsSolid(player.f, player.x+2, player.y) || !boxHitsSolid(player.f, player.x-2, player.y)
+      || !boxHitsSolid(player.f, player.x, player.y+2) || !boxHitsSolid(player.f, player.x, player.y-2);
+    if(!esc){
+      player.x=lastGoodX; player.y=lastGoodY; stuckT=0;
+      showToast('你卡住咗——推返你出嚟', 2200);
+    } else stuckT=0;
+  }
+  // Exit grace (patch 126, extended by patch 131): see the header
+  // above. Crossing onto a DOOR tile in Ch1 grants 2.5s of grace (the
+  // same graceT the respawn uses) — patch 126 never granted it while
+  // she was already chasing, so a player who slipped into a room
+  // mid-chase and came back out was caught on the doorstep every
+  // time, and the east corridor (the only way to the east stairs) was
+  // unwinnable once she was on the music-room stretch. Patch 131
+  // grants it while chasing too, but ONLY when exiting a room into
+  // the corridor — entering a room mid-chase grants nothing, so the
+  // grace cannot be farmed by ducking in and out of the same door:
+  // each crossing that buys time is a real exit into the open.
   {
     const {tx:gtx, ty:gty}=tileOf(player);
     const onDoor = tileAt(player.f, gtx, gty)===T.DOOR;
-    if(onDoor && !wasOnDoor && prog.chapter===1 && ghost.mode!=='chase' && state.mode==='playing'){
-      state.graceT = Math.max(state.graceT||0, 2.5);
+    if(!onDoor){ const _r=roomAt(player.f, gtx, gty); if(_r) lastNonDoorRoom=_r; }
+    if(onDoor && !wasOnDoor && prog.chapter===1 && state.mode==='playing'){
+      const exitingRoom = lastNonDoorRoom && lastNonDoorRoom.zh!=='走廊';
+      if(ghost.mode!=='chase' || exitingRoom){
+        state.graceT = Math.max(state.graceT||0, 2.5);
+      }
     }
     wasOnDoor = onDoor;
   }
@@ -3704,8 +3749,11 @@ function updateGhost(dt){
         ghost.mode='investigate';
         if(ghost.lastSeen) setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
       }
-      // caught?
-      if(!player.hidden && ghost.f===player.f && Math.hypot(ghost.x-player.x, ghost.y-player.y)<26){
+      // caught? (patch 131: gated on grace — a grace window means
+      // she cannot engage you at all, so it must block the catch as
+      // well as the sighting; without this the exit grace in (b)
+      // above was defeated the moment she was already adjacent.)
+      if(!player.hidden && (state.graceT||0)<=0 && ghost.f===player.f && Math.hypot(ghost.x-player.x, ghost.y-player.y)<26){
         onCaught();
       }
       break;
@@ -3791,6 +3839,7 @@ function updateGhost(dt){
 }
 function onCaught(){
   state.mode='caught';
+  clearPlayOverlays(); // (patch 136: no prologue / PA / stinger / pause overlay may sit above the caught screen and cover its retry button.)
   noiseHit(0.4,0.4,200); blip(70,0.9,'sawtooth',0.2,38);
   // the drawer note is dated TOMORROW and addressed to the player by
   // class + seat — it is a warning about the next night (Part 2 seed)
@@ -3806,24 +3855,32 @@ function onCaught(){
 // same thing. (Calling .click() on the button from the key handler
 // crashed the headless harness, whose stub DOM has no .click().)
 function doRetryFromCaught(){
+  if(state.mode!=='caught') return; // (patch 136: one retry per catch — the overlay click and the button both call this, and the second call must be a no-op.)
   document.getElementById('caughtOverlay').classList.remove('show');
+  document.getElementById('caughtNote').textContent=''; // (patch 136: the note text survived every dismiss and sat stale on the page.)
+  if(state.mapOpen) closeMap(); // (patch 136: never leave the map open after a retry.)
   for(const k in keys) delete keys[k]; // (patch 120: drop any stuck keys)
   clearPlayOverlays(); // (patch 122: no dialogue may leak into play)
   // milestone restart: restore the last saved snapshot — back to the
   // classroom, but all chain progress up to that milestone is kept.
   if(milestoneSnap) applySnapshot(milestoneSnap); else resetWorld();
-  // (patch 130: respawn with a lure — see the header. Ch1 only: after
-  // a catch you always have at least one firecracker to break a camp.
-  // It cannot be farmed — applySnapshot re-takes the milestone
-  // snapshot before this line, so each retry tops up to exactly one,
-  // never more.)
+  // (patch 133: the respawn top-ups now live in applySnapshot so
+  // every respawn path grants them — see the header. This only
+  // builds the toast from the flags applySnapshot set.)
   let retryMsg='07:00……好似只係一場夢。但枱底真係有張字條。';
-  if(prog.chapter===1 && inv.crackers<=0){ inv.crackers=1; retryMsg+=' 袋入面有支爆竹，掟出去可以引開佢。'; }
+  if(state._topUpCracker) retryMsg+=' 袋入面有支爆竹，掟出去可以引開佢。';
+  if(state._batteryMercy) retryMsg+=' 手電筒冇電——好彩仲有少少應急電。';
   lastRoom=null;
   state.mode='playing';
   showToast(retryMsg, 3200);
 }
 document.getElementById('btnRetry').addEventListener('click', doRetryFromCaught);
+// (patch 136: the whole caught screen retries, not just the button —
+// the button was reported covered/invisible, and a click anywhere on
+// the screen is the forgiving target. The mode guard in
+// doRetryFromCaught makes the button's own click (which bubbles here)
+// a no-op the second time.)
+document.getElementById('caughtOverlay').addEventListener('click', doRetryFromCaught);
 
 /* ---------------- rendering ---------------- */
 const darkCanvas=document.createElement('canvas');
