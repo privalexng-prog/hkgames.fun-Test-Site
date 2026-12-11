@@ -1213,6 +1213,15 @@ function buildPickups(){
     { id:'bat_lib2', f:1, x:26, y:2,  kind:'battery',     name:'電池', taken:false, dormant:true },
     // Extended Cut pickups
     { id:'inhaler',  f:inhalerSpot[0], x:inhalerSpot[1], y:inhalerSpot[2], kind:'inhaler', name:'吸入器', taken:false },
+    // (patch 178: the 自私精 un-gate — Chung's spare keycard, on his desk
+    // in the security room (G/F, next to the CCTV desk at 13,20). His
+    // sister the prefect left the electrical-room keycard with him; this
+    // is the spare. Taking it opens the electrical room without the Ch2
+    // canteen rescue — but escaping that way is the selfish ending. The
+    // rescue itself stays available afterwards. NOTE: pickupItem had no
+    // 'keycard' case — the keycard was only ever granted directly by the
+    // rescue code — so the pickup case is added here too.)
+    { id:'sparekeycard', f:0, x:12, y:20, kind:'keycard', name:'後備匙卡', taken:false },
     { id:'fuse',     f:1, x:13, y:14, kind:'fuse',        name:'保險絲', taken:false },
     { id:'bat_lab',  f:1, x:12, y:15, kind:'battery',     name:'電池', taken:false },
     // Distraction items (single-use noise-makers): firecrackers in
@@ -1468,7 +1477,7 @@ function getObjective(){
   if(!prog.phoneGot) return '目標：音樂室 — 琴入面跌咗部舊電話出嚟，執返佢';
   if(!prog.badgeGot) return '目標：洗手間最後一格 — 水箱後面（要有螺絲批）';
   // ---- Chapter 2: 禮堂 (steps 6–12) ----
-  if(!prog.cardGot) return inv.inhaler
+  if(!prog.cardGot && !inv.keycard) return inv.inhaler
     ? (prog.powerBoxDone ? '目標：飯堂 — 將吸入器俾返阿聰' : '目標：飯堂 — 開埋西翼電箱，先俾吸入器阿聰')
     : '目標：飯堂 — 幫阿聰搵返支吸入器（醫療櫃隔籬），開埋西翼電箱';
   if(!prog.elecUnlocked) return '目標：用匙卡開電機房門';
@@ -2181,7 +2190,7 @@ function objectiveTarget(){
     return { f:1, x:36, y:1 }; }
   if(!prog.badgeGot) return { f:1, x:36, y:19 };                 // 最後一格 · 班長章
   // ---- Chapter 2: 禮堂 (steps 6–12) ----
-  if(!prog.cardGot){
+  if(!prog.cardGot && !inv.keycard){
     if(!prog.powerBoxDone) return { f:0, x:1, y:4 };            // 西翼電箱
     if(!inv.inhaler){
       const inh=PICKUPS.find(p=>p.id==='inhaler');
@@ -2774,6 +2783,14 @@ function triggerFinale(){
 }
 function finishEscape(kind){
   if(window.__NSMP && __NSMP.engine){ __NSMP.spFinish(kind); return; }
+  // (patch 178: the 自私精 ending — escaping without the Ch2 canteen
+  // rescue (prog.cardGot) is the selfish ending, badge or no badge.
+  // The funnel lives here so both escape paths hit it: doEscape's
+  // direct call AND the Ch5 chapter card's callback, which calls
+  // finishEscape('true') directly. The SOS 'rescue' ending passes
+  // through unchanged. In MP, finishEscape is bypassed (spFinish),
+  // so the same rule is encoded in mpEscapeKind() in mp.js.)
+  if((kind==='true' || kind==='normal') && !prog.cardGot) kind='selfish';
   state.ending = kind;
   state.mode='ended';
   clearSave();
@@ -2806,6 +2823,9 @@ function showEnding(){
   } else if(state.ending==='rescue'){
     t.textContent='救 援 · 天 光';
     b.textContent='泛光燈熄咗嗰陣，樓下傳嚟警車聲，仲有權叔把聲。\n阿聰俾消防員包住條毛氈，坐喺救護車邊，冇事。\n你回頭望學校——天台門後面，紅色裙角一閃，就唔見咗。\n\n佢放你走嘅。呢一點，你好肯定。';
+  } else if(state.ending==='selfish'){
+    t.textContent='自 私 精';
+    b.textContent='你衝出大閘，跑到街口先敢回頭。\n\n你一個人出咗嚟。\n\n阿聰仲喺飯堂枱底，縮埋一舊。你見過佢嗰個樣——但你拎住佢家姐留低嘅後備匙卡，開咗電機房門，一路行到大閘，冇返過頭。\n\n學校黑沉沉咁企喺雨入面。走廊盡頭，好似有人望住你。\n\n你出咗嚟。但你知，今晚你唔係贏咗——你只係走先咗。';
   } else {
     t.textContent='你 逃 出 咗';
     b.textContent='你衝出大閘，跑到街口先敢回頭。\n學校黑沉沉咁企喺雨入面，咩都睇唔到。\n\n但你總覺得，走廊盡頭，仲有人望住你。\n禮堂張班相……同嗰枚班長章，你始終冇搞清楚。';
@@ -2814,6 +2834,7 @@ function showEnding(){
     '⏱ '+fmtTime(state.survived)+' · 📝 字條 '+prog.notes.size+'/'+loreTotal()
     +(state.ending==='true'?' · 🎖 真結局':'')
     +(state.ending==='rescue'?' · 🆘 天台結局':'')
+    +(state.ending==='selfish'?' · 💔 自私精':'')
     +(gameMode==='hard'?' · 🔴 HARD':'')
     +(justUnlocked?' · 🔓 困難模式解鎖！':'');
   document.getElementById('endOverlay').classList.remove('hidden');
@@ -2888,6 +2909,7 @@ const STING = {
   normal:'返到屋企，部手機成晚捱到 0%，臨天光自己熄咗。\n你冇理佢，瞓到朝早。\n\n你㩒著部電話——佢自己著返。電量：0%。\n一個訊息。冇寄件人，冇號碼。\n得一張相：今晚 1/F 嘅走廊，\n影住你企喺度嘅背脊。\n\n相底下，得一行字：\n「佢唔係唯一一個。」',
   true:'返到屋企，你沖咗個涼，瞓到唔知時。\n半夜，部電話震咗一下。\n\n一個訊息。冇寄件人，冇號碼。\n得一張相：今晚 1/F 嘅走廊，影住你企喺度嘅背影。\n\n相入面，你後面好近嘅地方，企住一個人。\n\n佢塊面，對住鏡頭。',
   rescue:'警車聲遠遠傳嚟。權叔企喺對面街，\n仰頭望住天台，塊面白晒。\n\n佢第一句唔係問你點解喺度。\n佢話：「十幾年冇人上到嚟喇……」\n停咗一停，先講埋下半句：\n\n「佢放你走咋。」',
+  selfish:'返到屋企，你沖咗個涼，瞓到唔知時。\n半夜，部電話震咗一下。\n\n一個訊息。冇寄件人，冇號碼。\n得一張相：今晚飯堂，\n枱底縮埋一個人。\n\n相入面，佢抬起頭，望住鏡頭。\n\n佢塊面，你認得。',
   shared:'1999 年嘅班相入面，\n企喺最後排嗰個——\n唔係學生。',
 };
 const stingOverlay=document.getElementById('stingOverlay');
@@ -3150,6 +3172,8 @@ function pickupItem(p){
       sndUnlock(); saveGame();
       showToast('獲得：禮堂後門鎖匙 🗝 — 校務處枱面，壓住一張字條：「後門嗰把，唔該。」',3200);
       break;
+    case 'keycard': inv.keycard=true;
+      showToast('獲得：後備匙卡 🪪 — 阿聰枱頭，佢家姐留低嘅電機房匙卡',2800); break;
     case 'tape': inv.tape=true;
       showToast('獲得：陳婆婆錄音帶 📼 — 舊飯堂廚房嗰部錄音機，應該播到',3200); break;
     case 'fragment': inv.fragments++;
@@ -3361,7 +3385,10 @@ function doInteract(){
       }
       break;
     case 'cctv':
-      if(!prog.cardGot){ sndRattle(); showToast('保安室 CCTV——個 mon 黑晒，冇人睇住。',2600); }
+      // (patch 178: the Ch4 freeing needs a keycard, not the rescue
+      // itself — a player who took the spare card can still free Ah Chung
+      // in Ch4, so skipping the Ch2 rescue never soft-locks the run.)
+      if(!prog.cardGot && !inv.keycard){ sndRattle(); showToast('保安室 CCTV——個 mon 黑晒，冇人睇住。',2600); }
       else if(prog.chungTrapped2 && !prog.chungFreed2){
         // Step 24 (rescue): he is standing outside the security room.
         // Lure him away with a firecracker (or the music box) first.
@@ -6649,6 +6676,15 @@ NSMP.guestFrozen=function(){
     || (NSMP.liftRider===NSMP.pid && NSMP.liftRideT>0);
 };
 NSMP.sendPuzzleKey=function(key){ mpSend({ type:'puzzle-key', key }); };
+function mpEscapeKind(){
+  // (patch 178: the 自私精 rule, same as the SP finishEscape funnel.
+  // spKind is NOT used here: in MP the SP finishEscape body is bypassed
+  // (spFinish), so spKind arrives unfunneled ('true'/'normal'). The
+  // funnel lives here instead — escaping without the Ch2 canteen rescue
+  // (prog.cardGot) is the selfish ending, badge or no badge. The SOS
+  // 'rescue' kind is handled by the caller, never by this helper.)
+  return !prog.cardGot ? 'selfish' : (prog.badgeHung ? 'true' : 'normal');
+}
 function mpResolveEscape(pid, via, spKind){
   if(NSMP.phase!=='play') return;
   NSMP.pstat[pid]=NSMP.pstat[pid]||{}; NSMP.pstat[pid].esc=true;
@@ -6657,11 +6693,11 @@ function mpResolveEscape(pid, via, spKind){
   const stillInside=living.filter(r=>!mpIsEscaped(r.pid) && r.pid!==pid);
   let myKind;
   if(via==='rescue'){ myKind='rescue'; NSMP.results[pid]={ kind:myKind }; }
-  else if(stillInside.length===0){ myKind = prog.badgeHung ? 'true' : 'normal'; NSMP.results[pid]={ kind:myKind }; }
+  else if(stillInside.length===0){ myKind = mpEscapeKind(); NSMP.results[pid]={ kind:myKind }; }
   else { myKind='solo'; NSMP.results[pid]={ kind:'solo', prov:true }; }   // provisional: upgraded if everyone gets out
   if(stillInside.length===0){
     for(const pid2 in NSMP.results)
-      if(NSMP.results[pid2].prov) NSMP.results[pid2]={ kind: prog.badgeHung ? 'true' : 'normal' };
+      if(NSMP.results[pid2].prov) NSMP.results[pid2]={ kind: mpEscapeKind() };
     mpEndRun();
   } else {
     mpBroadcastToast('🚪 「'+mpPlayerName(pid)+'」逃出咗！仲有 '+stillInside.length+' 人喺入面…', 3200);
@@ -6673,6 +6709,7 @@ const MP_ENDINGS={
   true:  { t:'逃出夜校 🌅', x:'班長章掛返上 1999 年班相，阿琳醒返，笑笑口送你哋出大閘。\n天光之前，你哋全部人一齊離開咗呢間學校。', ii:true },
   normal:{ t:'逃出夜校', x:'你哋逃出咗 — 但班相上面，阿琳塊面仍然俾人刮花。\n07 號位，仲等緊下一個瞓過頭嘅人。', ii:false },
   rescue:{ t:'SOS 成功 📡', x:'天台泛光燈嘅訊號俾人見到 — 你俾人救咗出去。', ii:false },
+  selfish:{ t:'自私精 💔', x:'你哋逃出咗 — 但阿聰仲喺飯堂枱底。\n你哋拎住佢家姐留低嘅後備匙卡開咗電機房門，一路行到大閘，冇返過頭。\n\n今晚，你哋唔係贏咗——只係走先咗。', ii:false },
   solo:  { t:'自己一個走咗…', x:'你逃出咗。但你嘅隊友，仲喺入面。\n大閘喺你身後慢慢閂上。', ii:false },
   caught:{ t:'俾佢捉住咗 💀', x:'黑暗入面，有人企喺你面前。\n枱底多咗一張字條，日期係聽日——收字條嘅人，寫住：4A 07號。', ii:false },
 };
@@ -6681,7 +6718,7 @@ function mpEndRun(){
   NSMP.phase='over';
   for(const r of NSMP.roster) if(!NSMP.results[r.pid]) NSMP.results[r.pid]={ kind:'solo' };
   for(const k in NSMP.results) delete NSMP.results[k].prov;
-  const anyEscape=Object.values(NSMP.results).some(r=>r.kind==='true'||r.kind==='normal'||r.kind==='rescue'||r.kind==='solo');
+  const anyEscape=Object.values(NSMP.results).some(r=>r.kind==='true'||r.kind==='normal'||r.kind==='rescue'||r.kind==='selfish'||r.kind==='solo');
   if(anyEscape && !meta.unlockedHard){ meta.unlockedHard=true; saveMeta(); }
   try{ clearSave(); }catch(e){}
   if(NSMP.role==='host') state.mode='ended';
