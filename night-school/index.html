@@ -1635,6 +1635,11 @@ function setupTouch(){
   if(isTouch()){ document.body.classList.add('touch'); TOUCH_MODE = true; }
   base.addEventListener('touchstart', e=>{
     e.preventDefault();
+    // (patch 137: a second finger brushing the base used to steal the
+    // stick — joy.id was overwritten, the first finger was then ignored,
+    // and lifting the second finger killed the stick while the first was
+    // still down. The first finger owns the stick until it lifts.)
+    if(joy.active) return;
     const t=e.changedTouches[0]; joy.active=true; joy.id=t.identifier;
     moveJoy(t);
   }, {passive:false});
@@ -1642,11 +1647,19 @@ function setupTouch(){
     if(!joy.active) return;
     for(const t of e.changedTouches) if(t.identifier===joy.id) moveJoy(t);
   }, {passive:false});
+  function releaseJoy(id){
+    if(id!==joy.id) return;
+    joy.active=false; joy.dx=0; joy.dy=0;
+    knob.style.transform='translate(-50%,-50%)';
+  }
   addEventListener('touchend', e=>{
-    for(const t of e.changedTouches) if(t.identifier===joy.id){
-      joy.active=false; joy.dx=0; joy.dy=0;
-      knob.style.transform='translate(-50%,-50%)';
-    }
+    for(const t of e.changedTouches) releaseJoy(t.identifier);
+  });
+  // (patch 138: iOS fires touchcancel when the browser takes over the
+  // gesture — with no handler the stick stayed deflected and the player
+  // kept walking with no thumb on it. Cancel releases exactly like lift.)
+  addEventListener('touchcancel', e=>{
+    for(const t of e.changedTouches) releaseJoy(t.identifier);
   });
   function moveJoy(t){
     const r=base.getBoundingClientRect();
@@ -1665,7 +1678,12 @@ function setupTouch(){
     if(m>TRAVEL){ dx*=TRAVEL/m; dy*=TRAVEL/m; }
     if(m<6){ joy.dx=0; joy.dy=0; }
     else { joy.dx=dx/TRAVEL; joy.dy=dy/TRAVEL; }
-    knob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    // (patch 139: the knob used to render the raw thumb offset while the
+    // input was zero inside the 6px deadzone — the stick looked alive but
+    // the player stood still. The knob now renders the input vector
+    // itself (joy * TRAVEL), so what you see is exactly what the player
+    // does, at every touch point including the deadzone and the rim.)
+    knob.style.transform=`translate(calc(-50% + ${joy.dx*TRAVEL}px), calc(-50% + ${joy.dy*TRAVEL}px))`;
   }
   const btnE=document.getElementById('btnE');
   btnE.addEventListener('touchstart', e=>{ e.preventDefault();
@@ -1722,6 +1740,15 @@ function fitStage(){
   canvas.style.height = Math.max(1, Math.floor(VH * s)) + 'px';
   wrapEl.style.top = (vv ? vv.offsetTop : 0) + 'px';
   wrapEl.style.height = h + 'px';
+  // (patch 140: #wrap was pinned to the visual viewport, but #touchUI
+  // (the joystick + buttons) was left fixed to the layout viewport — when
+  // the Safari toolbar shows/hides mid-drag, the canvas and the controls
+  // drifted apart by the toolbar height and the base rect jumped under a
+  // stationary thumb, so the knob leapt off the thumb and the movement
+  // vector veered. Pin the touch layer to the same visual rect so the
+  // base stays put on screen and the knob stays under the thumb.)
+  const touchUIEl = document.getElementById('touchUI');
+  if(touchUIEl){ touchUIEl.style.top = (vv ? vv.offsetTop : 0) + 'px'; touchUIEl.style.height = h + 'px'; }
 }
 addEventListener('resize', fitStage);
 addEventListener('orientationchange', ()=>{ fitStage(); setTimeout(fitStage, 250); });
