@@ -1435,10 +1435,13 @@ function applySnapshot(s){
   if(prog.heFinale){ HE.patrol=true; HE.active=true; HE.f=0;
     HE.x=33.5*TILE; HE.y=18.5*TILE; HE.heldT=6; HE.gaze=0; }
   milestoneSnap = snapshot();
-  // Respawn grace (patch 100): after any restart-from-milestone she
-  // cannot spot you for 6s, and she restarts her patrol from the hall —
-  // no more camping the classroom door on respawn.
-  state.graceT = 6;
+  // Respawn grace (patch 100, extended by patch 130): after any
+  // restart-from-milestone she cannot spot you for 6s (8s in Ch1),
+  // and she restarts her patrol from the hall — no more camping the
+  // classroom door on respawn. Ch1 gets 8s because the library door
+  // is a ~6.5s walk from the desk; the grace must cover the whole
+  // dash, and patch 130 freezes it while the player is still in 4A.
+  state.graceT = prog.chapter===1 ? 8 : 6;
 }
 const player = {
   f:1, x:5.5*TILE, y:4.5*TILE, // pixel position (centre), spawn in classroom
@@ -1541,6 +1544,9 @@ function heartbeat(rate){ // rate = beats per second
 const keys = {};
 let interactQueued = false;
 addEventListener('keydown', e=>{
+  // (patch 129: a UI button that kept focus would eat this key — Space
+  // would re-click it. Hand the key to the game instead; see header.)
+  if(e.target && e.target.tagName==='BUTTON' && e.target.blur) e.target.blur();
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   if(stingStage && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advanceStinger(); return; }
   if(prologueActive && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advancePrologue(); return; }
@@ -1578,8 +1584,18 @@ addEventListener('keydown', e=>{
 });
 addEventListener('keyup', e=>{
   keys[e.key.toLowerCase()] = false;
+  // (patch 129: Space activates a focused button on keyUP — stop it
+  // there too, so a button that kept focus cannot be re-clicked.)
+  if(e.key===' ' && e.target && e.target.tagName==='BUTTON') e.preventDefault();
   if(sosActive && (e.key.toLowerCase()==='e' || e.key==='Enter')) sosUp();
 });
+// (patch 129: blur any clicked button at once — focus never lingers on
+// UI, so later keys always reach the game. Capture phase, before the
+// button's own handler runs.)
+addEventListener('click', e=>{
+  const t=e.target, b=t && t.closest ? t.closest('button') : null;
+  if(b && b.blur) b.blur();
+}, true);
 /* touch: joystick + buttons */
 const joy = { active:false, id:null, dx:0, dy:0 };
 let touchRun = false;
@@ -3137,7 +3153,12 @@ function updatePlayer(dt){
       if(door) tryUnlockDoor(door);
     }
     // running is noisy: she investigates
-    if(player.running && ghost.mode==='patrol' && distTiles(player,ghost)<7){
+    // (patch 130: not while a grace is active — grace means she cannot
+    // engage you at all, and being pulled into your path during the
+    // respawn/exit grace defeated the grace itself: she would be
+    // standing on you the moment it expired. Sight is already blocked
+    // by grace; investigation must be too.)
+    if(player.running && ghost.mode==='patrol' && distTiles(player,ghost)<7 && (state.graceT||0)<=0){
       ghost.mode='investigate';
       ghost.path = bfsPath(ghost.f, ...ghostTile(), player.f, Math.floor(player.x/TILE), Math.floor(player.y/TILE), 'ghost') || [];
       ghost.pathI=0;
@@ -3579,7 +3600,12 @@ function followPath(dt, speed){
   return false;
 }
 function updateGhost(dt){
-  if((state.graceT||0)>0) state.graceT-=dt; // respawn grace ticks down
+  // (patch 130: the respawn grace freezes while the player is still
+  // inside 4A — waiting in the safe classroom must not burn the
+  // window that covers the dash to the library. It only starts
+  // ticking once they step into the corridor. Ch1 only.)
+  const inClassroom = prog.chapter===1 && (()=>{ const t=tileOf(player); const r=roomAt(player.f,t.tx,t.ty); return !!r && r.zh==='4A 課室'; })();
+  if((state.graceT||0)>0 && !inClassroom) state.graceT-=dt; // respawn grace ticks down
   if(ghost.mode==='gone') return; // true-ending path: she has left
   if(ghost.mode==='sighting'){ ghost.hover += dt*2; return; } // Ch1 beat: she only watches
   if(paActive) return; // PA set-piece: she freezes mid-patrol — nobody is caught during the announcement
@@ -3786,9 +3812,16 @@ function doRetryFromCaught(){
   // milestone restart: restore the last saved snapshot — back to the
   // classroom, but all chain progress up to that milestone is kept.
   if(milestoneSnap) applySnapshot(milestoneSnap); else resetWorld();
+  // (patch 130: respawn with a lure — see the header. Ch1 only: after
+  // a catch you always have at least one firecracker to break a camp.
+  // It cannot be farmed — applySnapshot re-takes the milestone
+  // snapshot before this line, so each retry tops up to exactly one,
+  // never more.)
+  let retryMsg='07:00……好似只係一場夢。但枱底真係有張字條。';
+  if(prog.chapter===1 && inv.crackers<=0){ inv.crackers=1; retryMsg+=' 袋入面有支爆竹，掟出去可以引開佢。'; }
   lastRoom=null;
   state.mode='playing';
-  showToast('07:00……好似只係一場夢。但枱底真係有張字條。', 3200);
+  showToast(retryMsg, 3200);
 }
 document.getElementById('btnRetry').addEventListener('click', doRetryFromCaught);
 
@@ -5612,7 +5645,8 @@ function update(dt){
   if(inv.torch){
     // His gaze eats the light: while your torch cone covers him the
     // battery drains at 6x the normal rate. Look away and it stops.
-    battery=Math.max(0, battery-batteryDrain()*(heDrainActive?6:1)*dt);
+    // (patch 128: no drain while hidden in a locker — see the header.)
+    if(!player.hidden) battery=Math.max(0, battery-batteryDrain()*(heDrainActive?6:1)*dt);
     if(battery===0 && !state._warnedBattery){
       state._warnedBattery=true; showToast('🔦 電筒冇電…得返少少光', 3000);
     }
