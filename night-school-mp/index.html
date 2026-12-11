@@ -7606,6 +7606,12 @@ function mpRespawnGuestLocal(){
   player.speedWalk=150; player.speedRun=225;
   player.f=1; player.x=(sp[0]+0.5)*TILE; player.y=(sp[1]+0.5)*TILE; player.dir='down';
   NSMP.closeGuestNote(); mpMirrorPuzzleClose();
+  // (re-check: a guest caught with their own map or pause open respawned
+  // with it still open — and stayed frozen, because mpGuestTick freezes
+  // on guestMapOpen/guestPaused. closeMap/togglePause handle the guest
+  // branches, so the respawn clears those too.)
+  if(NSMP.guestMapOpen) closeMap();
+  if(NSMP.guestPaused) togglePause();
   showToast('你俾捉到 — 返返去課室門口，重新嚟過！', 2600);
 }
 /* The guest's puzzle mirror (bug 3): DOM only — the guest's mode stays
