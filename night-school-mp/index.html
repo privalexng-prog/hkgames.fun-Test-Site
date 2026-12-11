@@ -6610,7 +6610,35 @@ function mpStepEnt(ent, inp, dt){
     if(Math.abs(dx)>Math.abs(dy)) ent.dir=dx>0?'right':'left';
     else ent.dir=dy>0?'down':'up';
     const sp=ent.running? (ent.speedRun||225) : (ent.speedWalk||150);
-    moveEntity(ent, dx*sp*dt, dy*sp*dt, true);
+    const yBefore=ent.y, xBefore=ent.x;
+    let hit=moveEntity(ent, dx*sp*dt, dy*sp*dt, true);
+    // Doorway assist (mirrors the SP updatePlayer assist, incl. patch
+    // 146's horizontal case). MP guests — and the MP host, who moves via
+    // mpStepEnt rather than SP updatePlayer — had no assist at all, so
+    // walking through the east-west prep-room door at a y-offset jammed
+    // them exactly like SP's B2. A step jammed against the wall beside
+    // an open door slides onto the door's centre line/row and retries,
+    // so a 1-tile doorway never needs pixel-perfect centring.
+    if(hit && dy!==0 && ent.y===yBefore){
+      const row=Math.floor((ent.y + (dy>0 ? P_BOT : P_TOP) + dy*sp*dt) / TILE);
+      const tc=Math.floor(ent.x / TILE);
+      for(let dtx=tc-1; dtx<=tc+1; dtx++){
+        if(tileAt(ent.f, dtx, row)===T.DOOR){
+          const cx=(dtx+0.5)*TILE;
+          if(Math.abs(ent.x-cx) < TILE/2+6){ ent.x=cx; hit=moveEntity(ent, 0, dy*sp*dt, true); break; }
+        }
+      }
+    }
+    if(hit && dx!==0 && ent.x===xBefore){
+      const col=Math.floor((ent.x + (dx>0 ? P_HALF_W : -P_HALF_W) + dx*sp*dt) / TILE);
+      const tr=Math.floor(ent.y / TILE);
+      for(let dty=tr-1; dty<=tr+1; dty++){
+        if(tileAt(ent.f, col, dty)===T.DOOR){
+          const cy=(dty+0.5)*TILE;
+          if(Math.abs(ent.y-cy) < TILE/2+6){ ent.y=cy; hit=moveEntity(ent, dx*sp*dt, 0, true); break; }
+        }
+      }
+    }
     ent.walkPhase+=dt*(ent.running?11:8);
   }
 }
@@ -6784,7 +6812,12 @@ function mpGhostLayer(dt){
         if(ghost.mode==='chase'){ ghost.lastSeen={ f:e.f, x:e.x, y:e.y }; ghost.loseT=0; }
       }
     }
-    if(ghost.mode==='chase' && ghost.f===e.f && !e.hidden &&
+    // Any-mode catch net (mirrors SP patch 149). The old chase-only check
+    // let a distracted ghost walk straight through a guest without
+    // downing them — the same hole patch 149 closed for the host. Any
+    // overlap downs a guest, except in 'gone' / 'sighting' / 'escort'.
+    if(ghost.mode!=='gone' && ghost.mode!=='sighting' && ghost.mode!=='escort' &&
+       ghost.f===e.f && !e.hidden &&
        Math.hypot(ghost.x-e.x, ghost.y-e.y)<26) mpDownPlayer(r.pid, 'ghost');
     if(HE.patrol && HE.active && !HE.fadeT && e.f===HE.f && !e.hidden){
       const dd=Math.hypot(HE.x-e.x, HE.y-e.y)/TILE;
